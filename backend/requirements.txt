@@ -1,0 +1,21 @@
+# Core API
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.9.0
+pydantic-settings>=2.5.0
+python-multipart>=0.0.12
+
+# Database & Migrations (PostgreSQL + SQLite dev fallback)
+sqlalchemy>=2.0.35
+alembic>=1.13.3
+
+# PDF parsing & report generation
+pymupdf>=1.24.0
+reportlab>=4.2.0
+
+# HTTP client & testing
+httpx>=0.27.0
+
+# Dev & quality
+pytest>=8.3.0
+ruff>=0.6.0

@@ -1,0 +1,106 @@
+{
+  "analysis_id": "00000000-0000-0000-0000-000000000101",
+  "resume_version_id": "00000000-0000-0000-0000-000000000201",
+  "status": "completed",
+  "score": 76,
+  "confidence": 0.85,
+  "data_coverage": 0.80,
+  "insufficient_information": false,
+  "insufficient_reason": null,
+  "score_version": "v1",
+  "job_snapshot": {
+    "source": "pasted_jd",
+    "title": "Junior Data Analyst",
+    "company": "Example Co",
+    "location": "Jakarta",
+    "work_mode": "hybrid"
+  },
+  "dimensions": [
+    {
+      "name": "skill_alignment",
+      "weight": 0.40,
+      "score": 82,
+      "evidence": [
+        { "skill": "SQL", "status": "matched", "importance": "required" },
+        { "skill": "Python", "status": "matched", "importance": "required" },
+        { "skill": "Statistics", "status": "not_found_in_resume", "importance": "preferred" }
+      ],
+      "explanation": "Evaluasi 2 skill wajib dan 1 skill tambahan berdasarkan bukti di CV."
+    },
+    {
+      "name": "experience_relevance",
+      "weight": 0.30,
+      "score": 70,
+      "evidence": [],
+      "explanation": "Membandingkan 1 entri pengalaman dan ringkasan CV terhadap peran 'Junior Data Analyst'."
+    },
+    {
+      "name": "role_requirements",
+      "weight": 0.20,
+      "score": 75,
+      "evidence": [],
+      "explanation": "Evaluasi persyaratan tahun pengalaman dan pendidikan yang disebut di JD."
+    },
+    {
+      "name": "preferences",
+      "weight": 0.10,
+      "score": 75,
+      "evidence": [],
+      "explanation": "Kesesuaian lokasi atau mode kerja berdasarkan data yang tersedia."
+    }
+  ],
+  "findings": {
+    "matched": [
+      {
+        "id": "f-1",
+        "finding_type": "required_skill",
+        "label": "SQL",
+        "status": "matched",
+        "evidence_text": "Tercantum skill 'SQL' pada CV.",
+        "source_reference": { "section": "skills" }
+      },
+      {
+        "id": "f-2",
+        "finding_type": "required_skill",
+        "label": "Python",
+        "status": "matched",
+        "evidence_text": "Tercantum skill 'Python' pada CV.",
+        "source_reference": { "section": "skills" }
+      }
+    ],
+    "partial": [],
+    "not_found_in_resume": [
+      {
+        "id": "f-3",
+        "finding_type": "preferred_skill",
+        "label": "Statistics",
+        "status": "not_found_in_resume",
+        "evidence_text": "Belum ditemukan bukti 'Statistics' di CV.",
+        "source_reference": null
+      }
+    ],
+    "unclear": []
+  },
+  "keywords": {
+    "required": [
+      { "keyword": "SQL", "canonical_name": "SQL", "match_type": "exact", "evidence_location": "skills", "suggested_placement": null },
+      { "keyword": "Python", "canonical_name": "Python", "match_type": "exact", "evidence_location": "skills", "suggested_placement": null }
+    ],
+    "preferred": [
+      { "keyword": "Statistics", "canonical_name": "Statistics", "match_type": "missing", "evidence_location": null, "suggested_placement": "skills / experience (jika memang dimiliki)" }
+    ]
+  },
+  "recommendations": [
+    {
+      "id": "rec-missing-1",
+      "type": "new_claim_requires_confirmation",
+      "title": "Konfirmasi apakah Anda memiliki pengalaman 'Statistics'",
+      "suggestion": "'Statistics' tercantum pada deskripsi pekerjaan tetapi belum ditemukan di CV. Tambahkan hanya jika Anda memang memilikinya.",
+      "source_evidence": "Persyaratan JD: Statistics",
+      "requires_user_confirmation": true,
+      "target_section": "skills"
+    }
+  ],
+  "created_at": "2026-12-12T08:00:00Z",
+  "expires_at": "2026-12-13T08:00:00Z"
+}
