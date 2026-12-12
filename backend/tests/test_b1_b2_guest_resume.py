@@ -258,3 +258,50 @@ def test_scanned_pdf_and_manual_fallback(client: TestClient) -> None:
     assert manual_resp.status_code == 201
     assert manual_resp.json()["parse_status"] == "manual"
     assert manual_resp.json()["active_version"]["version_no"] == 1
+
+
+def test_two_column_pdf_and_letter_spaced_headers(client: TestClient) -> None:
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    # Top full-width section
+    page.insert_text((30, 50), "NAMA KANDIDAT")
+    page.insert_text((30, 80), "P R O F I L")
+    page.insert_text((30, 100), "Mahasiswa Sistem Informasi yang berfokus pada pengembangan web Laravel dan React.")
+    # Two-column section below y=160
+    page.insert_text((30, 180), "P E N D I D I K A N")
+    page.insert_text((30, 200), "Universitas Nusantara")
+    page.insert_text((30, 215), "S1 Sistem Informasi 2023 - Sekarang")
+    page.insert_text((30, 260), "S K I L L T E K N I S")
+    page.insert_text((30, 280), "Python, TypeScript, React, PHP")
+    page.insert_text((30, 300), "PostgreSQL, Git")
+
+    page.insert_text((260, 180), "P E N G A L A M A N K E R JA")
+    page.insert_text((260, 200), "PT Digital Nusantara")
+    page.insert_text((260, 215), "Magang Web Developer Nov 2025 - Mar 2026")
+    page.insert_text((260, 235), "- Membangun aplikasi internal Laravel dan React")
+    page.insert_text((260, 260), "S O F T S K I L L S")
+    page.insert_text((260, 280), "Team Collaboration, Problem Solving")
+    pdf_bytes = doc.tobytes()
+    doc.close()
+
+    guest = _create_guest(client)
+    headers = {"Authorization": f"Bearer {guest['session_token']}"}
+    up = client.post(
+        "/api/v1/resumes/upload",
+        headers=headers,
+        files={"file": ("two_col.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert up.status_code == 201
+    resume_id = up.json()["resume_id"]
+
+    parse = client.post(f"/api/v1/resumes/{resume_id}/parse", headers=headers)
+    assert parse.status_code == 202
+
+    detail = client.get(f"/api/v1/resumes/{resume_id}", headers=headers).json()
+    sc = detail["active_version"]["structured_content"]
+    assert "Laravel" in (sc["summary"] or "")
+    assert len(sc["educations"]) >= 1
+    assert len(sc["experiences"]) >= 1
+    skill_names = {s["name"] for s in sc["skills"]}
+    assert {"Python", "TypeScript", "React", "PHP"}.issubset(skill_names)
+    assert detail["active_version"]["plain_text"]

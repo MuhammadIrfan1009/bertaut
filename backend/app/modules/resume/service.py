@@ -131,6 +131,7 @@ def _version_to_response(version: ResumeVersion) -> ResumeVersionResponse:
         version_no=version.version_no,
         source_type=version.source_type,  # type: ignore[arg-type]
         parser_version=version.parser_version,
+        plain_text=version.plain_text or "",
         structured_content=StructuredResumeContent(**version.structured_content),
         created_at=version.created_at,
     )

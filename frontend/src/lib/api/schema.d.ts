@@ -1630,6 +1630,11 @@ export interface components {
             source_type: "upload" | "manual" | "editor" | "ai";
             /** Parser Version */
             parser_version: string;
+            /**
+             * Plain Text
+             * @default
+             */
+            plain_text: string;
             structured_content: components["schemas"]["StructuredResumeContent"];
             /**
              * Created At

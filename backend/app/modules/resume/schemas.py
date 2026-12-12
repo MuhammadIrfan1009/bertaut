@@ -76,6 +76,7 @@ class ResumeVersionResponse(BaseModel):
     version_no: int
     source_type: Literal["upload", "manual", "editor", "ai"]
     parser_version: str
+    plain_text: str = ""
     structured_content: StructuredResumeContent
     created_at: datetime
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Alert, Progress } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,9 @@ import { id } from "@/lib/i18n/id";
 
 export function ReviewWorkspace({ resumeId }: { resumeId: string }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialTaskId = searchParams.get("taskId");
+
   const [resume, setResume] = useState<ResumeMetadataResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [parseProgress, setParseProgress] = useState(15);
@@ -31,6 +34,7 @@ export function ReviewWorkspace({ resumeId }: { resumeId: string }) {
   const [summary, setSummary] = useState("");
   const [skillsCsv, setSkillsCsv] = useState("");
   const [experiencesText, setExperiencesText] = useState("");
+  const [educationsText, setEducationsText] = useState("");
   const [savingVersion, setSavingVersion] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
@@ -50,8 +54,27 @@ export function ReviewWorkspace({ resumeId }: { resumeId: string }) {
       setSkillsCsv((content.skills ?? []).map((s) => s.name).join(", "));
       setExperiencesText(
         (content.experiences ?? [])
-          .map((e) => `${e.role_title}${e.company ? ` - ${e.company}` : ""}: ${e.description}`)
+          .map((e) => {
+            const header = `${e.role_title}${e.company ? ` - ${e.company}` : ""}`;
+            const dates =
+              e.start_date || e.end_date
+                ? ` (${e.start_date ?? ""} - ${e.is_current ? "Sekarang" : (e.end_date ?? "")})`
+                : "";
+            return `${header}${dates}:\n${e.description}`;
+          })
           .join("\n\n")
+      );
+      setEducationsText(
+        (content.educations ?? [])
+          .map((ed) => {
+            const main = `${ed.institution}${ed.degree ? ` — ${ed.degree}` : ""}`;
+            const dates =
+              ed.start_date || ed.end_date
+                ? ` (${ed.start_date ?? ""} - ${ed.end_date ?? ""})`
+                : "";
+            return `${main}${dates}`;
+          })
+          .join("\n")
       );
     }
   }, []);
@@ -61,7 +84,7 @@ export function ReviewWorkspace({ resumeId }: { resumeId: string }) {
     setParseError(null);
     try {
       let data = await getResume(resumeId);
-      if (data.parse_status === "uploaded" || data.parse_status === "queued" || data.parse_status === "parsing") {
+      if (data.parse_status === "uploaded") {
         const task = await startResumeParse(resumeId);
         const done = await pollTaskUntilDone(task.task_id, {
           onTick: (t) => setParseProgress(t.progress),
@@ -70,6 +93,24 @@ export function ReviewWorkspace({ resumeId }: { resumeId: string }) {
           setParseError(
             done.error ? (id.errors[done.error.code] ?? done.error.message) : id.review.parsingFailed
           );
+        }
+        data = await getResume(resumeId);
+      } else if (data.parse_status === "queued" || data.parse_status === "parsing") {
+        if (initialTaskId) {
+          const done = await pollTaskUntilDone(initialTaskId, {
+            onTick: (t) => setParseProgress(t.progress),
+          });
+          if (done.status === "failed") {
+            setParseError(
+              done.error ? (id.errors[done.error.code] ?? done.error.message) : id.review.parsingFailed
+            );
+          }
+        } else {
+          for (let i = 0; i < 15; i++) {
+            await new Promise((r) => setTimeout(r, 600));
+            data = await getResume(resumeId);
+            if (data.parse_status === "parsed" || data.parse_status === "failed") break;
+          }
         }
         data = await getResume(resumeId);
       } else if (data.parse_status === "failed") {
@@ -85,7 +126,7 @@ export function ReviewWorkspace({ resumeId }: { resumeId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [hydrateFromResume, resumeId]);
+  }, [hydrateFromResume, initialTaskId, resumeId]);
 
   useEffect(() => {
     void loadAndEnsureParsed();
@@ -119,6 +160,22 @@ export function ReviewWorkspace({ resumeId }: { resumeId: string }) {
             })
         : existing?.experiences ?? [];
 
+    const educations =
+      educationsText.trim().length > 0
+        ? educationsText
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .map((line) => {
+              const [inst, deg] = line.split("—");
+              return {
+                institution: (inst ?? "").trim(),
+                degree: deg ? deg.trim() : null,
+                confidence: 1.0,
+              };
+            })
+        : existing?.educations ?? [];
+
     return {
       headline: headline || null,
       summary: summary || null,
@@ -127,7 +184,7 @@ export function ReviewWorkspace({ resumeId }: { resumeId: string }) {
       certifications: existing?.certifications ?? [],
       projects: existing?.projects ?? [],
       experiences,
-      educations: existing?.educations ?? [],
+      educations,
       skills,
       low_confidence_fields: [],
       extraction_warnings: [],
@@ -201,6 +258,7 @@ export function ReviewWorkspace({ resumeId }: { resumeId: string }) {
   }
 
   const lowConf = resume?.active_version?.structured_content?.low_confidence_fields ?? [];
+  const rawPlainText = resume?.active_version?.plain_text ?? "";
 
   return (
     <div className="space-y-6">
@@ -255,17 +313,37 @@ export function ReviewWorkspace({ resumeId }: { resumeId: string }) {
 
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <label className="text-sm font-medium">Pengalaman Kerja</label>
+              <label className="text-sm font-medium">Pengalaman Kerja & Organisasi</label>
               {lowConf.includes("experiences") && (
                 <Badge variant="warning">{id.review.lowConfidenceBadge}</Badge>
               )}
             </div>
             <Textarea
-              className="min-h-[150px]"
+              className="min-h-[160px]"
               value={experiencesText}
               onChange={(e) => setExperiencesText(e.target.value)}
             />
           </div>
+
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">Pendidikan (Education)</label>
+            <Textarea
+              className="min-h-[90px]"
+              value={educationsText}
+              onChange={(e) => setEducationsText(e.target.value)}
+            />
+          </div>
+
+          {rawPlainText && (
+            <details className="rounded-md border bg-muted/30 p-3 text-xs">
+              <summary className="cursor-pointer font-medium">
+                Lihat Teks Mentah Hasil Ekstraksi PDF ({rawPlainText.length} karakter)
+              </summary>
+              <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap font-sans text-muted-foreground">
+                {rawPlainText}
+              </pre>
+            </details>
+          )}
 
           <Button
             type="button"

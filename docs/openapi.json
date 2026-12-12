@@ -5902,6 +5902,11 @@
             "type": "string",
             "title": "Parser Version"
           },
+          "plain_text": {
+            "type": "string",
+            "title": "Plain Text",
+            "default": ""
+          },
           "structured_content": {
             "$ref": "#/components/schemas/StructuredResumeContent"
           },

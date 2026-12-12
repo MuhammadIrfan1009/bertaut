@@ -45,9 +45,9 @@ export function UploadForm() {
     try {
       const uploaded = await uploadResumePdf(file, resumeTitle);
       setProgress(65);
-      await startResumeParse(uploaded.resume_id);
+      const parseTask = await startResumeParse(uploaded.resume_id);
       setProgress(100);
-      router.push(`/analyze/${uploaded.resume_id}/review`);
+      router.push(`/analyze/${uploaded.resume_id}/review?taskId=${parseTask.task_id}`);
     } catch (err) {
       if (err instanceof ApiClientError) {
         setErrorMsg(id.errors[err.code] ?? err.message);
