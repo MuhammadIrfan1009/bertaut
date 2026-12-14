@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.logging import get_logger
+from app.db.base import is_valid_uuid
 from app.integrations.storage import get_storage
 from app.modules.accounts.dependencies import Actor
 from app.modules.cv.models import CVDocument, CVTemplate
@@ -65,7 +66,7 @@ def _actor_owns_cv(actor: Actor, doc: CVDocument) -> bool:
 
 
 def get_owned_cv_or_raise(db: Session, doc_id: str, actor: Actor) -> CVDocument:
-    doc = db.get(CVDocument, doc_id)
+    doc = db.get(CVDocument, doc_id) if is_valid_uuid(doc_id) else None
     if not doc:
         raise AppError(
             code="CV_DOCUMENT_NOT_FOUND",

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
+from app.db.base import is_valid_uuid
 from app.db.session import get_db
 from app.modules.accounts.dependencies import Actor, get_current_actor
 from app.modules.tasks.models import AsyncTask
@@ -18,7 +19,7 @@ def get_task_status(
     db: Session = Depends(get_db),
     actor: Actor = Depends(get_current_actor),
 ) -> TaskStatusResponse:
-    task = db.get(AsyncTask, task_id)
+    task = db.get(AsyncTask, task_id) if is_valid_uuid(task_id) else None
     if not task:
         raise AppError(
             code="TASK_NOT_FOUND",

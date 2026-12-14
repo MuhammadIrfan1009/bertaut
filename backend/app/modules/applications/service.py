@@ -4,6 +4,7 @@ from fastapi import status
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
+from app.db.base import is_valid_uuid
 from app.modules.applications.models import Application, SavedJob, User
 from app.modules.applications.schemas import (
     ApplicationCreateRequest,
@@ -18,7 +19,7 @@ from app.modules.jobs.service import _is_job_stale
 
 
 def save_job_for_user(db: Session, user: User, job_id: str) -> SavedJobOut:
-    job = db.get(Job, job_id)
+    job = db.get(Job, job_id) if is_valid_uuid(job_id) else None
     if not job:
         raise AppError(
             code="JOB_NOT_FOUND",
@@ -164,7 +165,7 @@ def update_application(
     application_id: str,
     payload: ApplicationUpdateRequest,
 ) -> ApplicationOut:
-    app_row = db.get(Application, application_id)
+    app_row = db.get(Application, application_id) if is_valid_uuid(application_id) else None
     if not app_row:
         raise AppError(
             code="APPLICATION_NOT_FOUND",
@@ -193,7 +194,7 @@ def update_application(
 
 
 def delete_application(db: Session, user: User, application_id: str) -> None:
-    app_row = db.get(Application, application_id)
+    app_row = db.get(Application, application_id) if is_valid_uuid(application_id) else None
     if not app_row:
         raise AppError(
             code="APPLICATION_NOT_FOUND",

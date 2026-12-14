@@ -39,6 +39,7 @@ class Resume(Base):
             name="ck_resumes_exactly_one_owner",
         ),
         Index("ix_resumes_guest_created", "guest_session_id", "created_at"),
+        Index("ix_resumes_owner_created", "owner_user_id", "created_at"),
     )
 
     id: Mapped[str] = mapped_column(GUID(), primary_key=True, default=new_uuid)

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 os.environ["APP_ENV"] = "test"
@@ -23,9 +23,10 @@ from app.main import create_app
 def test_settings(tmp_path: Path) -> Settings:
     storage_path = tmp_path / "storage"
     storage_path.mkdir(parents=True, exist_ok=True)
+    db_url = os.getenv("TEST_DATABASE_URL") or f"sqlite:///{tmp_path / 'test.db'}"
     return Settings(
         app_env="test",
-        database_url=f"sqlite:///{tmp_path / 'test.db'}",
+        database_url=db_url,
         storage_dir=str(storage_path),
         secret_key="test-secret-key",
         guest_session_ttl_hours=24,
@@ -35,11 +36,24 @@ def test_settings(tmp_path: Path) -> Settings:
 
 @pytest.fixture()
 def db_session(test_settings: Settings):
+    is_sqlite = test_settings.database_url.startswith("sqlite")
+    connect_args = {"check_same_thread": False} if is_sqlite else {}
     engine = create_engine(
         test_settings.database_url,
-        connect_args={"check_same_thread": False},
+        connect_args=connect_args,
+        pool_pre_ping=not is_sqlite,
         future=True,
     )
+    if is_sqlite:
+
+        @event.listens_for(engine, "connect")
+        def _set_sqlite_pragma(dbapi_connection, _connection_record) -> None:
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+    else:
+        Base.metadata.drop_all(bind=engine)
+
     Base.metadata.create_all(bind=engine)
     TestingSessionLocal = sessionmaker(
         bind=engine, autoflush=False, autocommit=False, expire_on_commit=False
@@ -51,6 +65,8 @@ def db_session(test_settings: Settings):
         yield session
     finally:
         session.close()
+        if not is_sqlite:
+            Base.metadata.drop_all(bind=engine)
         engine.dispose()
 
 

@@ -92,5 +92,7 @@ class AnalysisResultResponse(BaseModel):
     findings: AnalysisFindingsGrouped = Field(default_factory=AnalysisFindingsGrouped)
     keywords: KeywordsAnalysisResponse = Field(default_factory=KeywordsAnalysisResponse)
     recommendations: list[RecommendationItem] = Field(default_factory=list)
+    recommendations_status: Literal["ok", "stub", "failed"] = "ok"
+    recommendations_error: str | None = None
     created_at: datetime
     expires_at: datetime | None = None

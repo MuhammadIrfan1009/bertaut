@@ -741,6 +741,14 @@ export interface components {
             /** Recommendations */
             recommendations?: components["schemas"]["RecommendationItem"][];
             /**
+             * Recommendations Status
+             * @default ok
+             * @enum {string}
+             */
+            recommendations_status: "ok" | "stub" | "failed";
+            /** Recommendations Error */
+            recommendations_error?: string | null;
+            /**
              * Created At
              * Format: date-time
              */

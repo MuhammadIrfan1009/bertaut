@@ -19,6 +19,14 @@ def new_uuid() -> str:
     return str(uuid.uuid4())
 
 
+def is_valid_uuid(value: str) -> bool:
+    try:
+        uuid.UUID(str(value))
+        return True
+    except (ValueError, AttributeError, TypeError):
+        return False
+
+
 class GUID(TypeDecorator[str]):
     """Platform-independent GUID type storing UUID as string(36) on SQLite and UUID on Postgres."""
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 from typing import Any
 
@@ -9,7 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.logging import get_logger
-from app.db.base import utc_now
+from app.db.base import is_valid_uuid, utc_now
 from app.integrations.llm import get_llm_adapter
 from app.modules.accounts.dependencies import Actor
 from app.modules.matching.jd_parser import parse_job_description
@@ -37,42 +38,105 @@ from app.modules.tasks.models import AsyncTask
 logger = get_logger(__name__)
 
 
+_SCRIPT_BLOCK_RE = re.compile(r"<(script|style)\b[^>]*>.*?</\1>", re.I | re.S)
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_DANGEROUS_URI_RE = re.compile(r"(javascript|vbscript|data)\s*:", re.I)
+_NEW_METRIC_RE = re.compile(
+    r"\b\d+(?:[.,]\d+)?\s*(?:%|persen|tahun|years?|yrs?|x|kali|jt|juta|ribu|ms|detik|users?|pengguna|k\b)",
+    re.I,
+)
+
+
+def _sanitize_model_text(text: Any, max_len: int) -> str:
+    cleaned = _SCRIPT_BLOCK_RE.sub("", str(text or ""))
+    cleaned = _HTML_TAG_RE.sub("", cleaned)
+    cleaned = _DANGEROUS_URI_RE.sub("", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned[:max_len]
+
+
+def validate_recommendations_with_stats(
+    raw_recs: Any,
+    resume_plain_text: str,
+    unverified_skill_labels: set[str] | None = None,
+) -> tuple[list[dict[str, Any]], int]:
+    """Validate LLM recommendations against schema, strip HTML, and enforce new-claim confirmation."""
+    if not isinstance(raw_recs, list):
+        return [], 1
+
+    resume_lower = (resume_plain_text or "").lower()
+    missing_skills_lower = {s.lower() for s in (unverified_skill_labels or set()) if s}
+    validated: list[dict[str, Any]] = []
+    invalid_count = 0
+
+    for idx, item in enumerate(raw_recs):
+        if not isinstance(item, dict):
+            invalid_count += 1
+            continue
+        title = _sanitize_model_text(item.get("title", ""), 160)
+        suggestion = _sanitize_model_text(item.get("suggestion", ""), 800)
+        if not title or not suggestion:
+            invalid_count += 1
+            continue
+
+        rec_type = item.get("type")
+        if rec_type not in {"wording_improvement", "new_claim_requires_confirmation"}:
+            rec_type = "new_claim_requires_confirmation"
+
+        requires_conf = bool(
+            item.get("requires_user_confirmation", rec_type == "new_claim_requires_confirmation")
+        )
+
+        # Force confirmation if suggestion introduces numeric metrics not present in CV
+        for metric_match in _NEW_METRIC_RE.finditer(suggestion):
+            token = metric_match.group(0).strip().lower()
+            if token not in resume_lower:
+                rec_type = "new_claim_requires_confirmation"
+                requires_conf = True
+                break
+
+        # Force confirmation if suggestion mentions missing/unverified skills or tools not in CV
+        sug_lower = suggestion.lower()
+        if any(
+            re.search(rf"(?<!\w){re.escape(sk)}(?!\w)", sug_lower) and sk not in resume_lower
+            for sk in missing_skills_lower
+        ):
+            rec_type = "new_claim_requires_confirmation"
+            requires_conf = True
+
+        if rec_type == "new_claim_requires_confirmation":
+            requires_conf = True
+
+        source_evidence = _sanitize_model_text(item.get("source_evidence", ""), 400)
+        if not source_evidence:
+            source_evidence = "Mengacu pada perbandingan struktur CV dan persyaratan JD."
+
+        target_section = _sanitize_model_text(item.get("target_section") or "summary", 64) or "summary"
+
+        try:
+            validated.append(
+                RecommendationItem(
+                    id=_sanitize_model_text(item.get("id") or f"rec-{idx + 1}", 64) or f"rec-{idx + 1}",
+                    type=rec_type,
+                    title=title,
+                    suggestion=suggestion,
+                    source_evidence=source_evidence,
+                    requires_user_confirmation=requires_conf,
+                    target_section=target_section,
+                ).model_dump()
+            )
+        except Exception:
+            invalid_count += 1
+
+    return validated, invalid_count
+
+
 def _validate_recommendations(
     raw_recs: list[dict[str, Any]],
     resume_plain_text: str,
 ) -> list[dict[str, Any]]:
-    """Validate LLM recommendation items against schema and source-truth safeguards (§10.3 / B4)."""
-    validated: list[dict[str, Any]] = []
-    for idx, item in enumerate(raw_recs):
-        if not isinstance(item, dict):
-            continue
-        title = str(item.get("title", "")).strip()[:160]
-        suggestion = str(item.get("suggestion", "")).strip()[:800]
-        if not title or not suggestion:
-            continue
-        rec_type = item.get("type")
-        if rec_type not in {"wording_improvement", "new_claim_requires_confirmation"}:
-            rec_type = "new_claim_requires_confirmation"
-        requires_conf = bool(item.get("requires_user_confirmation", rec_type == "new_claim_requires_confirmation"))
-        if rec_type == "new_claim_requires_confirmation":
-            requires_conf = True
-
-        source_evidence = str(item.get("source_evidence", "")).strip()[:400]
-        if not source_evidence:
-            source_evidence = "Mengacu pada perbandingan struktur CV dan persyaratan JD."
-
-        validated.append(
-            RecommendationItem(
-                id=str(item.get("id") or f"rec-{idx + 1}"),
-                type=rec_type,
-                title=title,
-                suggestion=suggestion,
-                source_evidence=source_evidence,
-                requires_user_confirmation=requires_conf,
-                target_section=str(item.get("target_section") or "summary")[:64],
-            ).model_dump()
-        )
-    return validated
+    recs, _ = validate_recommendations_with_stats(raw_recs, resume_plain_text)
+    return recs
 
 
 def _actor_owns_resume(actor: Actor, resume: Resume) -> bool:
@@ -115,7 +179,11 @@ def enqueue_analysis_for_actor(
     idempotency_key: str | None = None,
 ) -> tuple[AnalysisAcceptedResponse, bool]:
     """Create analysis + task, or return existing one when idempotency_key matches."""
-    version = db.get(ResumeVersion, payload.resume_version_id)
+    version = (
+        db.get(ResumeVersion, payload.resume_version_id)
+        if is_valid_uuid(payload.resume_version_id)
+        else None
+    )
     if not version:
         raise AppError(
             code="RESUME_VERSION_NOT_FOUND",
@@ -307,7 +375,7 @@ def run_analysis_task(
 
             # Grounded LLM recommendations (B4 boundary: explain only, never alter score or invent claims)
             llm = get_llm_adapter(settings)
-            llm_out = llm.complete_json(
+            llm_res = llm.complete_json_with_meta(
                 system_instruction=(
                     "You are bertaut career analyst. Explain findings in Indonesian. "
                     "Never change numeric scores. Distinguish wording_improvement from "
@@ -325,10 +393,32 @@ def run_analysis_task(
                     '"requires_user_confirmation": true, "target_section": "str"}]}'
                 ),
             )
-            raw_recs = llm_out.get("recommendations", []) if isinstance(llm_out, dict) else []
-            analysis.recommendations = _validate_recommendations(
-                raw_recs, version.plain_text or ""
-            )
+            unverified_skills = {
+                f.label for f in scoring.findings if f.status == "not_found_in_resume"
+            }
+            if llm_res.status == "failed":
+                analysis.recommendations = []
+                rec_meta = {
+                    "status": "failed",
+                    "error": llm_res.error_code or "LLM_UNAVAILABLE",
+                }
+            else:
+                raw_recs = llm_res.data.get("recommendations", []) if isinstance(llm_res.data, dict) else None
+                validated_recs, invalid_cnt = validate_recommendations_with_stats(
+                    raw_recs,
+                    version.plain_text or "",
+                    unverified_skill_labels=unverified_skills,
+                )
+                if raw_recs is None or (isinstance(raw_recs, list) and raw_recs and not validated_recs and invalid_cnt > 0):
+                    analysis.recommendations = []
+                    rec_meta = {"status": "failed", "error": "LLM_SCHEMA_INVALID"}
+                else:
+                    analysis.recommendations = validated_recs
+                    rec_meta = {"status": llm_res.status, "error": None}
+
+            kw_payload = dict(analysis.keywords_analysis or {})
+            kw_payload["_llm_meta"] = rec_meta
+            analysis.keywords_analysis = kw_payload
 
             analysis.status = "completed"
             task.status = "completed"
@@ -356,7 +446,7 @@ def get_owned_analysis_for_actor_or_raise(
     analysis_id: str,
     actor: Actor,
 ) -> Analysis:
-    analysis = db.get(Analysis, analysis_id)
+    analysis = db.get(Analysis, analysis_id) if is_valid_uuid(analysis_id) else None
     if not analysis:
         raise AppError(
             code="ANALYSIS_NOT_FOUND",
@@ -417,8 +507,13 @@ def analysis_to_response(analysis: Analysis) -> AnalysisResultResponse:
         for d in analysis.dimensions
     ]
 
-    kw = KeywordsAnalysisResponse(**(analysis.keywords_analysis or {}))
+    raw_kw = dict(analysis.keywords_analysis or {})
+    llm_meta = raw_kw.pop("_llm_meta", {}) if isinstance(raw_kw.get("_llm_meta"), dict) else {}
+    kw = KeywordsAnalysisResponse(**raw_kw)
     recs = [RecommendationItem(**r) for r in (analysis.recommendations or [])]
+    rec_status = llm_meta.get("status")
+    if rec_status not in {"ok", "stub", "failed"}:
+        rec_status = "ok"
 
     return AnalysisResultResponse(
         analysis_id=analysis.id,
@@ -435,6 +530,8 @@ def analysis_to_response(analysis: Analysis) -> AnalysisResultResponse:
         findings=grouped,
         keywords=kw,
         recommendations=recs,
+        recommendations_status=rec_status,
+        recommendations_error=llm_meta.get("error"),
         created_at=analysis.created_at,
         expires_at=analysis.expires_at,
     )

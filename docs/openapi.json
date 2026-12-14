@@ -3137,6 +3137,27 @@
             "type": "array",
             "title": "Recommendations"
           },
+          "recommendations_status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "stub",
+              "failed"
+            ],
+            "title": "Recommendations Status",
+            "default": "ok"
+          },
+          "recommendations_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendations Error"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",

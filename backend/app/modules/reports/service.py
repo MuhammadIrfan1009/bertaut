@@ -10,7 +10,7 @@ from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.logging import get_logger
 from app.core.security import sign_download_token, verify_download_token
-from app.db.base import utc_now
+from app.db.base import is_valid_uuid, utc_now
 from app.integrations.storage import get_storage
 from app.modules.accounts.dependencies import Actor
 from app.modules.matching.models import Analysis
@@ -97,7 +97,7 @@ def run_report_generation_task(
 ) -> None:
     SessionFactory = sessionmaker(bind=bind_engine, autoflush=False, autocommit=False)
     with SessionFactory() as db:
-        report = db.get(Report, report_id)
+        report = db.get(Report, report_id) if is_valid_uuid(report_id) else None
         analysis = db.get(Analysis, analysis_id)
         task = db.get(AsyncTask, task_id)
         if not report or not analysis or not task:
@@ -136,7 +136,7 @@ def get_signed_report_download_for_actor(
     actor: Actor,
     report_id: str,
 ) -> ReportDownloadResponse:
-    report = db.get(Report, report_id)
+    report = db.get(Report, report_id) if is_valid_uuid(report_id) else None
     if not report:
         raise AppError(
             code="REPORT_NOT_FOUND",
@@ -201,7 +201,7 @@ def get_verified_report_bytes(
             status_code=status.HTTP_403_FORBIDDEN,
         )
 
-    report = db.get(Report, report_id)
+    report = db.get(Report, report_id) if is_valid_uuid(report_id) else None
     if not report:
         raise AppError(
             code="REPORT_NOT_FOUND",

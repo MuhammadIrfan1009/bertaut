@@ -4,12 +4,12 @@ from datetime import timedelta
 from urllib.parse import quote_plus
 
 from fastapi import status
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
 from app.core.logging import get_logger
-from app.db.base import utc_now
+from app.db.base import is_valid_uuid, utc_now
 from app.modules.accounts.dependencies import Actor
 from app.modules.jobs.adapter import (
     JobProviderAdapter,
@@ -305,14 +305,25 @@ def search_indexed_jobs(
     if not include_stale:
         query = query.filter(Job.status == "active")
     if q and q.strip():
-        like = f"%{q.strip()}%"
-        query = query.filter(
-            or_(
-                Job.title.ilike(like),
-                Job.company_name.ilike(like),
-                Job.description_text.ilike(like),
+        q_clean = q.strip()
+        like = f"%{q_clean}%"
+        conditions = [
+            Job.title.ilike(like),
+            Job.company_name.ilike(like),
+            Job.description_text.ilike(like),
+        ]
+        bind = db.get_bind()
+        if bind is not None and bind.dialect.name == "postgresql":
+            fts_doc = func.to_tsvector(
+                "simple",
+                func.coalesce(Job.title, "")
+                + " "
+                + func.coalesce(Job.company_name, "")
+                + " "
+                + func.coalesce(Job.description_text, ""),
             )
-        )
+            conditions.append(fts_doc.op("@@")(func.plainto_tsquery("simple", q_clean)))
+        query = query.filter(or_(*conditions))
     if location and location.strip():
         query = query.filter(Job.location.ilike(f"%{location.strip()}%"))
     if work_mode and work_mode.strip():
@@ -342,7 +353,7 @@ def search_indexed_jobs(
 
 
 def get_job_detail(db: Session, job_id: str) -> JobDetailOut:
-    job = db.get(Job, job_id)
+    job = db.get(Job, job_id) if is_valid_uuid(job_id) else None
     if not job:
         raise AppError(
             code="JOB_NOT_FOUND",
@@ -361,7 +372,7 @@ def resolve_resume_version_for_actor(
     from app.modules.resume.models import Resume, ResumeVersion
 
     if resume_version_id:
-        version = db.get(ResumeVersion, resume_version_id)
+        version = db.get(ResumeVersion, resume_version_id) if is_valid_uuid(resume_version_id) else None
         if not version:
             raise AppError(
                 code="RESUME_VERSION_NOT_FOUND",
@@ -384,7 +395,7 @@ def resolve_resume_version_for_actor(
         return version.id
 
     if resume_id:
-        resume = db.get(Resume, resume_id)
+        resume = db.get(Resume, resume_id) if is_valid_uuid(resume_id) else None
         if not resume or resume.deleted_at is not None:
             raise AppError(
                 code="RESUME_NOT_FOUND",

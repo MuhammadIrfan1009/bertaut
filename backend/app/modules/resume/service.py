@@ -9,7 +9,7 @@ from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.logging import get_logger
 from app.core.security import generate_guest_token, hash_token
-from app.db.base import utc_now
+from app.db.base import is_valid_uuid, utc_now
 from app.integrations.storage import get_storage
 from app.modules.accounts.dependencies import Actor
 from app.modules.matching.models import Skill
@@ -166,7 +166,7 @@ def _actor_owns_resume(actor: Actor, resume: Resume) -> bool:
 
 
 def get_owned_resume_for_actor_or_raise(db: Session, resume_id: str, actor: Actor) -> Resume:
-    resume = db.get(Resume, resume_id)
+    resume = db.get(Resume, resume_id) if is_valid_uuid(resume_id) else None
     if not resume or resume.deleted_at is not None:
         raise AppError(
             code="RESUME_NOT_FOUND",
@@ -425,7 +425,7 @@ def create_corrected_resume_version_for_actor(
     version_id: str,
     payload: ResumeVersionUpdateRequest,
 ) -> ResumeVersionResponse:
-    base_version = db.get(ResumeVersion, version_id)
+    base_version = db.get(ResumeVersion, version_id) if is_valid_uuid(version_id) else None
     if not base_version:
         raise AppError(
             code="RESUME_VERSION_NOT_FOUND",

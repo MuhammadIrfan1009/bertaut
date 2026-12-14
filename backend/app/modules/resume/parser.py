@@ -400,7 +400,7 @@ def _parse_experiences(
         # Group entries when a new date range appears (or header after description body)
         is_bullet = line.startswith(("•", "-", "*"))
         has_date = bool(DATE_RANGE_RE.search(line))
-        prev_has_date = any(DATE_RANGE_RE.search(l) for _, l in current_lines)
+        prev_has_date = any(DATE_RANGE_RE.search(line_text) for _, line_text in current_lines)
         if current_lines and not is_bullet and has_date and prev_has_date and ":" not in line:
             flush_entry(current_lines)
             current_lines = [(page, line)]
@@ -466,7 +466,7 @@ def parse_resume_pdf(
     summary_lines = [line for _, line in sections.get("summary", [])]
     if not summary_lines and len(header_lines) > 1:
         # Fallback: capture intro paragraph in header if no explicit summary section exists
-        intro = [l for l in header_lines[1:] if len(l) > 40]
+        intro = [line_text for line_text in header_lines[1:] if len(line_text) > 40]
         summary_lines = intro
     summary = " ".join(summary_lines).strip() if summary_lines else None
 
@@ -485,7 +485,7 @@ def parse_resume_pdf(
         warnings.append("Tidak banyak skill eksplisit terdeteksi; mohon periksa dan lengkapi daftar skill.")
 
     llm = get_llm_adapter(settings)
-    llm_result: dict[str, Any] = llm.complete_json(
+    llm_res = llm.complete_json_with_meta(
         system_instruction=(
             "Normalize resume headline if clearly stated. Never invent experience or skills."
         ),
@@ -496,8 +496,11 @@ def parse_resume_pdf(
         },
         schema_hint='{"normalized_headline": "string | null", "notes": ["string"]}',
     )
+    llm_result: dict[str, Any] = llm_res.data if llm_res.status != "failed" else {}
     if isinstance(llm_result.get("normalized_headline"), str) and llm_result["normalized_headline"].strip():
-        headline = llm_result["normalized_headline"].strip()[:255]
+        cleaned_hl = re.sub(r"<[^>]+>", "", llm_result["normalized_headline"]).strip()
+        if cleaned_hl:
+            headline = cleaned_hl[:255]
 
     structured = StructuredResumeContent(
         headline=headline[:255] if headline else None,
