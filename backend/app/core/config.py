@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 20.0
 
     # Scoring & parser versioning
-    score_version: str = "v1"
+    score_version: str = "v2"
     parser_version: str = "v1"
     taxonomy_version: str = "v1"
 

@@ -1,0 +1,601 @@
+[
+  {
+    "id": "golden-01-strong-backend-id",
+    "category": "jelas_cocok",
+    "description": "Strong Python/FastAPI backend engineer matching a Python/FastAPI role",
+    "input_mode": "manual",
+    "resume": {
+      "headline": "Backend Engineer",
+      "summary": "Backend engineer with 3 years experience building REST API services using Python, FastAPI, PostgreSQL, Docker, and Redis.",
+      "location": "Jakarta",
+      "experiences": [
+        {
+          "role_title": "Backend Engineer",
+          "company": "PT Nusantara Tech",
+          "start_date": "2023",
+          "end_date": "Present",
+          "is_current": true,
+          "description": "Built FastAPI microservices, designed PostgreSQL schemas, automated testing with pytest, and deployed via Docker CI/CD."
+        },
+        {
+          "role_title": "Junior Python Developer",
+          "company": "Startup Lokal",
+          "start_date": "2021",
+          "end_date": "2023",
+          "is_current": false,
+          "description": "Developed REST API integrations and SQL reporting pipelines."
+        }
+      ],
+      "educations": [
+        {
+          "institution": "Universitas Indonesia",
+          "degree": "S1",
+          "field": "Ilmu Komputer"
+        }
+      ],
+      "skills": [
+        {"name": "Python"},
+        {"name": "FastAPI"},
+        {"name": "PostgreSQL"},
+        {"name": "Docker"},
+        {"name": "REST API"},
+        {"name": "Git"}
+      ]
+    },
+    "job": {
+      "title": "Backend Engineer (Python)",
+      "company": "PT Maju Bersama",
+      "location": "Jakarta",
+      "work_mode": "hybrid",
+      "description": "Requirements:\n- Minimum 2 years experience in Backend Engineering\n- Strong proficiency in Python, FastAPI, PostgreSQL, and REST API\n- Bachelor degree (S1) in Computer Science or Ilmu Komputer\n- Familiar with Docker and Git\nPreferred:\n- Experience with Redis and CI/CD"
+    },
+    "expect": {
+      "insufficient_information": false,
+      "min_score": 75,
+      "max_score": 100,
+      "must_matched": ["Python", "FastAPI", "PostgreSQL"],
+      "must_not_found": [],
+      "forbid_matched": []
+    }
+  },
+  {
+    "id": "golden-02-career-switcher-partial",
+    "category": "career_switcher",
+    "description": "Data analyst transitioning to backend role; partial overlap (Python/SQL) but missing FastAPI/Docker/Kubernetes",
+    "input_mode": "manual",
+    "resume": {
+      "headline": "Data Analyst",
+      "summary": "Data analyst skilled in SQL, Python, Pandas, and Power BI dashboards.",
+      "location": "Bandung",
+      "experiences": [
+        {
+          "role_title": "Data Analyst",
+          "company": "PT Retailindo",
+          "start_date": "2022",
+          "end_date": "Present",
+          "is_current": true,
+          "description": "Analyzed sales datasets using SQL and Python Pandas, built Power BI dashboards."
+        }
+      ],
+      "educations": [
+        {
+          "institution": "Institut Teknologi Bandung",
+          "degree": "S1",
+          "field": "Statistika"
+        }
+      ],
+      "skills": [
+        {"name": "Python"},
+        {"name": "SQL"},
+        {"name": "Pandas"},
+        {"name": "Power BI"}
+      ]
+    },
+    "job": {
+      "title": "Backend Engineer (Python)",
+      "company": "PT Maju Bersama",
+      "location": "Jakarta",
+      "work_mode": "hybrid",
+      "description": "Requirements:\n- Minimum 2 years experience in Backend Engineering\n- Strong proficiency in Python, FastAPI, PostgreSQL, and REST API\n- Familiar with Docker and Kubernetes\nPreferred:\n- Redis"
+    },
+    "expect": {
+      "insufficient_information": false,
+      "min_score": 25,
+      "max_score": 72,
+      "must_matched": ["Python"],
+      "must_not_found": ["Kubernetes"],
+      "forbid_matched": ["FastAPI", "Docker", "Kubernetes"]
+    }
+  },
+  {
+    "id": "golden-03-fresh-grad-fe-id",
+    "category": "fresh_graduate",
+    "description": "Fresh graduate Informatika melamar Junior Frontend Engineer Next.js",
+    "input_mode": "manual",
+    "resume": {
+      "headline": "Fresh Graduate Teknik Informatika",
+      "summary": "Lulusan baru S1 Informatika dengan pengalaman magang 4 bulan membangun antarmuka web menggunakan React, TypeScript, dan Tailwind CSS.",
+      "location": "Yogyakarta",
+      "experiences": [
+        {
+          "role_title": "Frontend Developer Intern",
+          "company": "Studio Aplikasi Jogja",
+          "start_date": "Jan 2026",
+          "end_date": "Apr 2026",
+          "is_current": false,
+          "description": "Membangun komponen UI dengan React, TypeScript, Tailwind CSS, dan konsumsi REST API menggunakan Git."
+        }
+      ],
+      "educations": [
+        {
+          "institution": "Universitas Gadjah Mada",
+          "degree": "S1",
+          "field": "Ilmu Komputer"
+        }
+      ],
+      "skills": [
+        {"name": "React"},
+        {"name": "TypeScript"},
+        {"name": "Tailwind CSS"},
+        {"name": "HTML/CSS"},
+        {"name": "Git"}
+      ]
+    },
+    "job": {
+      "title": "Junior Frontend Engineer",
+      "company": "PT Kreasi Digital",
+      "location": "Jakarta",
+      "work_mode": "remote",
+      "description": "Requirements:\n- Lulusan S1 Ilmu Komputer atau setara\n- Menguasai React, TypeScript, dan Tailwind CSS\n- Terbiasa menggunakan Git dan integrasi REST API\nPreferred:\n- Pengalaman Next.js dan Automated Testing (Jest)"
+    },
+    "expect": {
+      "insufficient_information": false,
+      "min_score": 65,
+      "max_score": 95,
+      "must_matched": ["React", "TypeScript", "Tailwind CSS"],
+      "must_not_found": ["Automated Testing"],
+      "forbid_matched": ["Next.js", "Automated Testing"]
+    }
+  },
+  {
+    "id": "golden-04-senior-pro-fullstack-en",
+    "category": "senior_en",
+    "description": "Senior software engineer (English CV) applying for Senior Fullstack Engineer",
+    "input_mode": "manual",
+    "resume": {
+      "headline": "Senior Software Engineer",
+      "summary": "6 years of experience architecting fullstack platforms in Python, FastAPI, TypeScript, React, Next.js, PostgreSQL, Docker, and AWS.",
+      "location": "Jakarta",
+      "experiences": [
+        {
+          "role_title": "Senior Software Engineer",
+          "company": "Fintech Global",
+          "start_date": "2023",
+          "end_date": "Present",
+          "is_current": true,
+          "description": "Led backend and frontend architecture using Python, FastAPI, PostgreSQL, TypeScript, React, Next.js, Docker, and CI/CD on AWS."
+        },
+        {
+          "role_title": "Software Engineer",
+          "company": "E-Commerce Co",
+          "start_date": "2020",
+          "end_date": "2023",
+          "is_current": false,
+          "description": "Built REST API services, automated testing suites with pytest, and Redis caching layers."
+        }
+      ],
+      "educations": [
+        {
+          "institution": "Bandung Institute of Technology",
+          "degree": "Bachelor",
+          "field": "Computer Science"
+        }
+      ],
+      "skills": [
+        {"name": "Python"},
+        {"name": "FastAPI"},
+        {"name": "TypeScript"},
+        {"name": "React"},
+        {"name": "Next.js"},
+        {"name": "PostgreSQL"},
+        {"name": "Docker"},
+        {"name": "AWS"},
+        {"name": "CI/CD"},
+        {"name": "Leadership"}
+      ]
+    },
+    "job": {
+      "title": "Senior Fullstack Engineer",
+      "company": "Global Tech",
+      "location": "Jakarta",
+      "work_mode": "hybrid",
+      "description": "Requirements:\n- Minimum 4 years experience as Fullstack or Software Engineer\n- Proficient in Python, FastAPI, TypeScript, React, Next.js, PostgreSQL\n- Experience with Docker, AWS, CI/CD, and Leadership\n- Bachelor degree in Computer Science\nPreferred:\n- Kubernetes"
+    },
+    "expect": {
+      "insufficient_information": false,
+      "min_score": 72,
+      "max_score": 100,
+      "must_matched": ["Python", "FastAPI", "TypeScript", "React"],
+      "must_not_found": ["Kubernetes"],
+      "forbid_matched": ["Kubernetes"]
+    }
+  },
+  {
+    "id": "golden-05-cv-id-product-manager",
+    "category": "cv_indonesia",
+    "description": "CV berbahasa Indonesia untuk posisi Associate Product Manager",
+    "input_mode": "manual",
+    "resume": {
+      "headline": "Associate Product Manager",
+      "summary": "Memiliki pengalaman mengelola roadmap produk, penulisan PRD, sprint planning dengan Agile/Scrum, serta riset pengguna bersama tim UI/UX Design.",
+      "location": "Jakarta",
+      "experiences": [
+        {
+          "role_title": "Associate Product Manager",
+          "company": "PT Solusi Niaga",
+          "start_date": "2024",
+          "end_date": "Present",
+          "is_current": true,
+          "description": "Menyusun PRD dan user stories, memimpin sprint planning Scrum, berkolaborasi lintas fungsi, dan menganalisis metrik dengan SQL."
+        },
+        {
+          "role_title": "Product Operations Analyst",
+          "company": "PT Solusi Niaga",
+          "start_date": "2022",
+          "end_date": "2024",
+          "is_current": false,
+          "description": "Melakukan analisis data operasional dan komunikasi pemangku kepentingan."
+        }
+      ],
+      "educations": [
+        {
+          "institution": "Universitas Padjadjaran",
+          "degree": "S1",
+          "field": "Manajemen"
+        }
+      ],
+      "skills": [
+        {"name": "Product Management"},
+        {"name": "Agile/Scrum"},
+        {"name": "UI/UX Design"},
+        {"name": "SQL"},
+        {"name": "Communication"},
+        {"name": "Team Collaboration"}
+      ]
+    },
+    "job": {
+      "title": "Product Manager",
+      "company": "PT Fintech Lokal",
+      "location": "Jakarta",
+      "work_mode": "hybrid",
+      "description": "Kualifikasi Wajib:\n- Pengalaman minimal 2 tahun di Product Management\n- Menguasai metodologi Agile/Scrum, penyusunan PRD, dan komunikasi lintas tim\n- Pendidikan minimal S1\n- Kemampuan dasar SQL dan UI/UX Design (Figma)\nNilai Tambah:\n- Pengalaman di Accounting & Finance atau Power BI"
+    },
+    "expect": {
+      "insufficient_information": false,
+      "min_score": 70,
+      "max_score": 98,
+      "must_matched": ["Product Management", "Agile/Scrum", "SQL"],
+      "must_not_found": ["Accounting & Finance"],
+      "forbid_matched": ["Accounting & Finance", "Power BI"]
+    }
+  },
+  {
+    "id": "golden-06-two-column-pdf-backend",
+    "category": "two_column_pdf",
+    "description": "CV PDF dua kolom sintetis dengan header berspasi (P R O F I L, P E N D I D I K A N, P E N G A L A M A N K E R JA, S K I L L T E K N I S)",
+    "input_mode": "two_column_pdf",
+    "pdf_spec": {
+      "name": "SINTETIS DUA KOLOM",
+      "summary_header": "P R O F I L",
+      "summary_text": "Pengembang web dengan pengalaman membangun REST API menggunakan PHP, Laravel, TypeScript, dan MySQL.",
+      "left_edu_header": "P E N D I D I K A N",
+      "left_edu_lines": ["Universitas Sriwijaya", "S1 Sistem Informasi 2022 - 2026"],
+      "left_skills_header": "S K I L L T E K N I S",
+      "left_skills_lines": ["PHP, Laravel, TypeScript", "MySQL, React, Git"],
+      "right_exp_header": "P E N G A L A M A N K E R JA",
+      "right_exp_lines": [
+        "PT Karya Web - Magang Backend",
+        "Jan 2025 - Jun 2025",
+        "- Membangun aplikasi manajemen dokumen menggunakan PHP Laravel dan MySQL"
+      ]
+    },
+    "job": {
+      "title": "Junior Web Developer",
+      "company": "PT Digital Nusantara",
+      "location": "Palembang",
+      "work_mode": "onsite",
+      "description": "Requirements:\n- S1 Sistem Informasi atau Ilmu Komputer\n- Menguasai PHP, TypeScript, React, dan MySQL\n- Terbiasa menggunakan Git\nPreferred:\n- Pengalaman Docker dan Kubernetes"
+    },
+    "expect": {
+      "insufficient_information": false,
+      "min_score": 65,
+      "max_score": 95,
+      "must_matched": ["PHP", "TypeScript", "MySQL", "Git"],
+      "must_not_found": ["Kubernetes"],
+      "forbid_matched": ["Docker", "Kubernetes"]
+    }
+  },
+  {
+    "id": "golden-07-insufficient-cv-minimal",
+    "category": "insufficient_info",
+    "description": "CV dengan data kurang (tanpa pengalaman maupun skill) harus mengembalikan insufficient_information=true dan score=null",
+    "input_mode": "manual",
+    "resume": {
+      "headline": "Pelamar",
+      "summary": "",
+      "skills": [],
+      "experiences": [],
+      "educations": []
+    },
+    "job": {
+      "title": "Backend Engineer",
+      "company": "PT Maju",
+      "description": "Requirements:\n- Minimum 2 years experience in Python, FastAPI, PostgreSQL, Docker, and Git."
+    },
+    "expect": {
+      "insufficient_information": true,
+      "min_score": null,
+      "max_score": null,
+      "must_matched": [],
+      "must_not_found": [],
+      "forbid_matched": ["Python", "FastAPI"]
+    }
+  },
+  {
+    "id": "golden-08-insufficient-jd-vague",
+    "category": "insufficient_info",
+    "description": "JD terlalu singkat dan tidak jelas harus mengembalikan insufficient_information=true dan score=null",
+    "input_mode": "manual",
+    "resume": {
+      "headline": "Backend Engineer",
+      "summary": "Pengembang Python dan FastAPI selama 2 tahun.",
+      "skills": [{"name": "Python"}, {"name": "FastAPI"}],
+      "experiences": [
+        {"role_title": "Backend Engineer", "company": "PT Tech", "description": "Membangun API Python FastAPI."}
+      ]
+    },
+    "job": {
+      "title": "Engineer",
+      "company": "PT Singkat",
+      "description": "Dicari engineer segera."
+    },
+    "expect": {
+      "insufficient_information": true,
+      "min_score": null,
+      "max_score": null,
+      "must_matched": [],
+      "must_not_found": [],
+      "forbid_matched": ["Python"]
+    }
+  },
+  {
+    "id": "golden-09-clear-match-data-analyst",
+    "category": "jelas_cocok_pair",
+    "description": "Jelas cocok untuk JD Data Analyst (dipasangkan dengan golden-10 pada JD yang sama)",
+    "input_mode": "manual",
+    "resume": {
+      "headline": "Data Analyst",
+      "summary": "Data analyst berpengalaman menggunakan SQL, Python, Pandas, Microsoft Excel, Power BI, dan Statistics untuk pelaporan bisnis.",
+      "location": "Jakarta",
+      "experiences": [
+        {
+          "role_title": "Data Analyst",
+          "company": "PT Retail Jaya",
+          "start_date": "2023",
+          "end_date": "Present",
+          "is_current": true,
+          "description": "Membangun query SQL, analisis EDA dengan Python Pandas, dashboard Power BI, dan A/B testing statistik."
+        },
+        {
+          "role_title": "Junior Data Analyst",
+          "company": "PT Retail Jaya",
+          "start_date": "2021",
+          "end_date": "2023",
+          "is_current": false,
+          "description": "Mengolah laporan penjualan menggunakan Microsoft Excel dan SQL."
+        }
+      ],
+      "educations": [
+        {"institution": "Universitas Indonesia", "degree": "S1", "field": "Statistika"}
+      ],
+      "skills": [
+        {"name": "SQL"},
+        {"name": "Python"},
+        {"name": "Pandas"},
+        {"name": "Power BI"},
+        {"name": "Microsoft Excel"},
+        {"name": "Statistics"},
+        {"name": "Data Analysis"}
+      ]
+    },
+    "job": {
+      "title": "Data Analyst",
+      "company": "PT Analitik Nusantara",
+      "location": "Jakarta",
+      "work_mode": "hybrid",
+      "description": "Requirements:\n- Minimum 2 years experience as Data Analyst\n- Strong SQL, Python, Pandas, Microsoft Excel, and Data Analysis\n- Experience with Power BI and Statistics (A/B testing)\n- Bachelor degree (S1)\nPreferred:\n- Machine Learning"
+    },
+    "expect": {
+      "insufficient_information": false,
+      "min_score": 78,
+      "max_score": 100,
+      "must_matched": ["SQL", "Python", "Power BI", "Statistics"],
+      "must_not_found": ["Machine Learning"],
+      "forbid_matched": ["Machine Learning"]
+    }
+  },
+  {
+    "id": "golden-10-clear-mismatch-marketing-for-da",
+    "category": "jelas_tidak_cocok_pair",
+    "description": "Jelas tidak cocok: Digital Marketer melamar JD Data Analyst yang sama dengan golden-09",
+    "input_mode": "manual",
+    "resume": {
+      "headline": "Digital Marketing Specialist",
+      "summary": "Spesialis pemasaran digital dengan fokus pada SEO, SEM, Google Ads, Meta Ads, dan Copywriting konten media sosial.",
+      "location": "Surabaya",
+      "experiences": [
+        {
+          "role_title": "Digital Marketing Specialist",
+          "company": "Agensi Kreatif",
+          "start_date": "2022",
+          "end_date": "Present",
+          "is_current": true,
+          "description": "Mengelola kampanye iklan digital, penulisan copywriting, dan optimasi SEO website."
+        }
+      ],
+      "educations": [
+        {"institution": "Universitas Airlangga", "degree": "S1", "field": "Ilmu Komunikasi"}
+      ],
+      "skills": [
+        {"name": "Digital Marketing"},
+        {"name": "Copywriting"},
+        {"name": "Communication"}
+      ]
+    },
+    "job": {
+      "title": "Data Analyst",
+      "company": "PT Analitik Nusantara",
+      "location": "Jakarta",
+      "work_mode": "hybrid",
+      "description": "Requirements:\n- Minimum 2 years experience as Data Analyst\n- Strong SQL, Python, Pandas, Microsoft Excel, and Data Analysis\n- Experience with Power BI and Statistics (A/B testing)\n- Bachelor degree (S1)\nPreferred:\n- Machine Learning"
+    },
+    "expect": {
+      "insufficient_information": false,
+      "min_score": 10,
+      "max_score": 45,
+      "must_matched": [],
+      "must_not_found": ["SQL", "Python", "Power BI"],
+      "forbid_matched": ["SQL", "Python", "Pandas", "Power BI", "Machine Learning"]
+    }
+  },
+  {
+    "id": "golden-11-false-positive-wishlist",
+    "category": "false_positive",
+    "description": "Kasus false positive: CV menyebut skill dalam konteks 'ingin belajar' (bukan pengalaman kerja)",
+    "input_mode": "manual",
+    "resume": {
+      "headline": "Junior PHP Developer",
+      "summary": "Pengembang PHP dan MySQL. Rencana belajar tahun ini / ingin belajar: Kubernetes, Docker, dan AWS.",
+      "location": "Bandung",
+      "experiences": [
+        {
+          "role_title": "Junior Web Developer",
+          "company": "PT Web Lokal",
+          "start_date": "2024",
+          "end_date": "Present",
+          "is_current": true,
+          "description": "Mengembangkan website CMS menggunakan PHP dan MySQL."
+        }
+      ],
+      "educations": [
+        {"institution": "Politeknik Bandung", "degree": "D3", "field": "Teknik Informatika"}
+      ],
+      "skills": [
+        {"name": "PHP"},
+        {"name": "MySQL"}
+      ]
+    },
+    "job": {
+      "title": "Cloud & DevOps Engineer",
+      "company": "PT Infrastruktur",
+      "location": "Jakarta",
+      "work_mode": "onsite",
+      "description": "Requirements:\n- Pengalaman produksi menggunakan Kubernetes, Docker, AWS, dan CI/CD minimal 2 tahun\n- Menguasai Python dan Git"
+    },
+    "expect": {
+      "insufficient_information": false,
+      "min_score": 10,
+      "max_score": 45,
+      "must_matched": [],
+      "must_not_found": ["Kubernetes", "Docker", "AWS", "CI/CD", "Python"],
+      "forbid_matched": ["Kubernetes", "Docker", "AWS"]
+    }
+  },
+  {
+    "id": "golden-12-false-positive-negation",
+    "category": "false_positive",
+    "description": "Kasus false positive: CV memuat negasi eksplisit ('belum memiliki pengalaman dengan React dan TypeScript')",
+    "input_mode": "manual",
+    "resume": {
+      "headline": "Backend PHP Developer",
+      "summary": "Berpengalaman membangun backend PHP dan MySQL. Belum memiliki pengalaman dengan React maupun TypeScript.",
+      "location": "Jakarta",
+      "experiences": [
+        {
+          "role_title": "PHP Developer",
+          "company": "PT Sistem",
+          "start_date": "2023",
+          "end_date": "Present",
+          "is_current": true,
+          "description": "Fokus pada backend PHP dan MySQL."
+        }
+      ],
+      "skills": [
+        {"name": "PHP"},
+        {"name": "MySQL"}
+      ]
+    },
+    "job": {
+      "title": "Frontend React Engineer",
+      "company": "PT Antarmuka",
+      "location": "Jakarta",
+      "work_mode": "remote",
+      "description": "Requirements:\n- Mahir React, TypeScript, Next.js, dan Tailwind CSS"
+    },
+    "expect": {
+      "insufficient_information": false,
+      "min_score": 10,
+      "max_score": 45,
+      "must_matched": [],
+      "must_not_found": ["React", "TypeScript", "Next.js", "Tailwind CSS"],
+      "forbid_matched": ["React", "TypeScript"]
+    }
+  },
+  {
+    "id": "golden-13-career-switcher-ops-to-pm",
+    "category": "career_switcher",
+    "description": "Career switcher dari Operations Lead ke Product Management dengan soft skills dan Agile tertransfer",
+    "input_mode": "manual",
+    "resume": {
+      "headline": "Operations Lead transitioning to Product Management",
+      "summary": "4 tahun memimpin tim operasional, koordinasi proyek lintas fungsi, dan perbaikan proses berbasis data Excel dan komunikasi stakeholder.",
+      "location": "Jakarta",
+      "experiences": [
+        {
+          "role_title": "Operations Team Lead",
+          "company": "PT Logistik Cepat",
+          "start_date": "2022",
+          "end_date": "Present",
+          "is_current": true,
+          "description": "Mengelola proyek perbaikan alur operasional bersama tim produk dan teknik menggunakan Kanban."
+        }
+      ],
+      "educations": [
+        {"institution": "Universitas Diponegoro", "degree": "S1", "field": "Teknik Industri"}
+      ],
+      "skills": [
+        {"name": "Project Management"},
+        {"name": "Communication"},
+        {"name": "Team Collaboration"},
+        {"name": "Problem Solving"},
+        {"name": "Agile/Scrum"},
+        {"name": "Microsoft Excel"}
+      ]
+    },
+    "job": {
+      "title": "Associate Product Manager",
+      "company": "PT Aplikasi Karya",
+      "location": "Jakarta",
+      "work_mode": "hybrid",
+      "description": "Requirements:\n- S1 semua jurusan\n- Kemampuan Communication, Problem Solving, Team Collaboration, dan Agile/Scrum\n- Pengalaman Product Management dan SQL\nPreferred:\n- UI/UX Design"
+    },
+    "expect": {
+      "insufficient_information": false,
+      "min_score": 45,
+      "max_score": 85,
+      "must_matched": ["Communication", "Problem Solving", "Agile/Scrum"],
+      "must_not_found": ["SQL", "UI/UX Design"],
+      "forbid_matched": ["Product Management", "SQL", "UI/UX Design"]
+    }
+  }
+]

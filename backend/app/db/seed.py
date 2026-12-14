@@ -7,60 +7,61 @@ from app.modules.matching.models import Skill
 
 INITIAL_SKILLS: list[dict[str, object]] = [
     # Programming & Backend
-    {"canonical_name": "Python", "category": "programming", "aliases": ["python3", "py"]},
-    {"canonical_name": "TypeScript", "category": "programming", "aliases": ["ts"]},
-    {"canonical_name": "JavaScript", "category": "programming", "aliases": ["js", "ecmascript", "es6"]},
-    {"canonical_name": "Java", "category": "programming", "aliases": ["jvm", "jdk"]},
-    {"canonical_name": "Go", "category": "programming", "aliases": ["golang"]},
-    {"canonical_name": "PHP", "category": "programming", "aliases": ["php8", "laravel"]},
-    {"canonical_name": "SQL", "category": "data", "aliases": ["structured query language", "tsql", "pl/sql"]},
-    {"canonical_name": "PostgreSQL", "category": "database", "aliases": ["postgres", "psql", "pg"]},
-    {"canonical_name": "MySQL", "category": "database", "aliases": ["mariadb"]},
-    {"canonical_name": "MongoDB", "category": "database", "aliases": ["mongo", "nosql"]},
-    {"canonical_name": "Redis", "category": "database", "aliases": ["redis cache"]},
-    {"canonical_name": "FastAPI", "category": "backend", "aliases": ["fast api"]},
-    {"canonical_name": "Django", "category": "backend", "aliases": ["drf", "django rest framework"]},
-    {"canonical_name": "Node.js", "category": "backend", "aliases": ["nodejs", "express", "expressjs", "nestjs"]},
-    {"canonical_name": "REST API", "category": "backend", "aliases": ["restful", "restful api", "api design", "openapi"]},
-    {"canonical_name": "GraphQL", "category": "backend", "aliases": ["apollo", "gql"]},
+    {"canonical_name": "Python", "category": "programming", "aliases": ["python3", "py"], "related_skills": []},
+    {"canonical_name": "TypeScript", "category": "programming", "aliases": ["ts"], "related_skills": ["JavaScript"]},
+    {"canonical_name": "JavaScript", "category": "programming", "aliases": ["js", "ecmascript", "es6"], "related_skills": ["TypeScript"]},
+    {"canonical_name": "Java", "category": "programming", "aliases": ["jvm", "jdk"], "related_skills": []},
+    {"canonical_name": "Go", "category": "programming", "aliases": ["golang"], "related_skills": []},
+    {"canonical_name": "PHP", "category": "programming", "aliases": ["php8", "laravel"], "related_skills": []},
+    {"canonical_name": "SQL", "category": "data", "aliases": ["structured query language", "tsql", "pl/sql"], "related_skills": []},
+    {"canonical_name": "PostgreSQL", "category": "database", "aliases": ["postgres", "psql", "pg"], "related_skills": ["MySQL"]},
+    {"canonical_name": "MySQL", "category": "database", "aliases": ["mariadb"], "related_skills": ["PostgreSQL"]},
+    {"canonical_name": "MongoDB", "category": "database", "aliases": ["mongo", "nosql"], "related_skills": []},
+    {"canonical_name": "Redis", "category": "database", "aliases": ["redis cache"], "related_skills": []},
+    {"canonical_name": "FastAPI", "category": "backend", "aliases": ["fast api"], "related_skills": ["Django"]},
+    {"canonical_name": "Django", "category": "backend", "aliases": ["drf", "django rest framework"], "related_skills": ["FastAPI"]},
+    {"canonical_name": "Node.js", "category": "backend", "aliases": ["nodejs", "express", "expressjs", "nestjs"], "related_skills": []},
+    {"canonical_name": "REST API", "category": "backend", "aliases": ["restful", "restful api", "api design", "openapi"], "related_skills": []},
+    {"canonical_name": "GraphQL", "category": "backend", "aliases": ["apollo", "gql"], "related_skills": []},
     # Frontend
-    {"canonical_name": "React", "category": "frontend", "aliases": ["reactjs", "react.js"]},
-    {"canonical_name": "Next.js", "category": "frontend", "aliases": ["nextjs", "next"]},
-    {"canonical_name": "Tailwind CSS", "category": "frontend", "aliases": ["tailwindcss", "tailwind"]},
-    {"canonical_name": "HTML/CSS", "category": "frontend", "aliases": ["html", "html5", "css", "css3"]},
-    {"canonical_name": "Vue.js", "category": "frontend", "aliases": ["vue", "nuxt", "nuxt.js"]},
+    {"canonical_name": "React", "category": "frontend", "aliases": ["reactjs", "react.js"], "related_skills": ["Next.js"]},
+    {"canonical_name": "Next.js", "category": "frontend", "aliases": ["nextjs", "next"], "related_skills": ["React"]},
+    {"canonical_name": "Tailwind CSS", "category": "frontend", "aliases": ["tailwindcss", "tailwind"], "related_skills": []},
+    {"canonical_name": "HTML/CSS", "category": "frontend", "aliases": ["html", "html5", "css", "css3"], "related_skills": []},
+    {"canonical_name": "Vue.js", "category": "frontend", "aliases": ["vue", "nuxt", "nuxt.js"], "related_skills": []},
     # Data & AI
-    {"canonical_name": "Data Analysis", "category": "data", "aliases": ["analisis data", "data analytics", "exploratory data analysis", "eda"]},
-    {"canonical_name": "Pandas", "category": "data", "aliases": ["numpy", "dataframes"]},
-    {"canonical_name": "Power BI", "category": "data", "aliases": ["powerbi", "bi dashboard"]},
-    {"canonical_name": "Tableau", "category": "data", "aliases": ["data visualization", "visualisasi data"]},
-    {"canonical_name": "Microsoft Excel", "category": "data", "aliases": ["excel", "pivot table", "vlookup", "spreadsheet"]},
-    {"canonical_name": "Machine Learning", "category": "ai", "aliases": ["ml", "scikit-learn", "sklearn", "predictive modeling"]},
-    {"canonical_name": "LLM Integration", "category": "ai", "aliases": ["generative ai", "prompt engineering", "rag", "langchain", "openai api"]},
-    {"canonical_name": "Statistics", "category": "data", "aliases": ["statistik", "statistika", "a/b testing", "hypothesis testing"]},
+    {"canonical_name": "Data Analysis", "category": "data", "aliases": ["analisis data", "data analytics", "exploratory data analysis", "eda"], "related_skills": []},
+    {"canonical_name": "Pandas", "category": "data", "aliases": ["numpy", "dataframes"], "related_skills": []},
+    {"canonical_name": "Power BI", "category": "data", "aliases": ["powerbi", "bi dashboard"], "related_skills": ["Tableau"]},
+    {"canonical_name": "Tableau", "category": "data", "aliases": ["data visualization", "visualisasi data"], "related_skills": ["Power BI"]},
+    {"canonical_name": "Microsoft Excel", "category": "data", "aliases": ["excel", "pivot table", "vlookup", "spreadsheet"], "related_skills": []},
+    {"canonical_name": "Machine Learning", "category": "ai", "aliases": ["ml", "scikit-learn", "sklearn", "predictive modeling"], "related_skills": []},
+    {"canonical_name": "LLM Integration", "category": "ai", "aliases": ["generative ai", "prompt engineering", "rag", "langchain", "openai api"], "related_skills": []},
+    {"canonical_name": "Statistics", "category": "data", "aliases": ["statistik", "statistika", "a/b testing", "hypothesis testing"], "related_skills": []},
     # Cloud, DevOps & QA
-    {"canonical_name": "Docker", "category": "devops", "aliases": ["containerization", "docker compose"]},
-    {"canonical_name": "Kubernetes", "category": "devops", "aliases": ["k8s"]},
-    {"canonical_name": "Git", "category": "devops", "aliases": ["github", "gitlab", "version control"]},
-    {"canonical_name": "CI/CD", "category": "devops", "aliases": ["github actions", "gitlab ci", "jenkins"]},
-    {"canonical_name": "AWS", "category": "cloud", "aliases": ["amazon web services", "ec2", "s3", "rds"]},
-    {"canonical_name": "Google Cloud", "category": "cloud", "aliases": ["gcp", "cloud run", "bigquery"]},
-    {"canonical_name": "Automated Testing", "category": "qa", "aliases": ["pytest", "jest", "unit testing", "integration testing", "qa automation"]},
+    {"canonical_name": "Docker", "category": "devops", "aliases": ["containerization", "docker compose"], "related_skills": ["Podman"]},
+    {"canonical_name": "Podman", "category": "devops", "aliases": ["podman compose"], "related_skills": ["Docker"]},
+    {"canonical_name": "Kubernetes", "category": "devops", "aliases": ["k8s"], "related_skills": []},
+    {"canonical_name": "Git", "category": "devops", "aliases": ["github", "gitlab", "version control"], "related_skills": []},
+    {"canonical_name": "CI/CD", "category": "devops", "aliases": ["github actions", "gitlab ci", "jenkins"], "related_skills": []},
+    {"canonical_name": "AWS", "category": "cloud", "aliases": ["amazon web services", "ec2", "s3", "rds"], "related_skills": ["Google Cloud"]},
+    {"canonical_name": "Google Cloud", "category": "cloud", "aliases": ["gcp", "cloud run", "bigquery"], "related_skills": ["AWS"]},
+    {"canonical_name": "Automated Testing", "category": "qa", "aliases": ["pytest", "jest", "unit testing", "integration testing", "qa automation"], "related_skills": []},
     # Product, Design & Business
-    {"canonical_name": "Product Management", "category": "product", "aliases": ["manajemen produk", "prd", "product roadmap", "user stories"]},
-    {"canonical_name": "UI/UX Design", "category": "design", "aliases": ["figma", "wireframing", "prototyping", "user research"]},
-    {"canonical_name": "Agile/Scrum", "category": "methodology", "aliases": ["scrum", "agile", "kanban", "sprint planning"]},
-    {"canonical_name": "Digital Marketing", "category": "marketing", "aliases": ["seo", "sem", "google ads", "meta ads", "pemasaran digital"]},
-    {"canonical_name": "Copywriting", "category": "marketing", "aliases": ["content writing", "penulisan konten"]},
-    {"canonical_name": "Accounting & Finance", "category": "finance", "aliases": ["akuntansi", "financial reporting", "laporan keuangan", "bookkeeping"]},
+    {"canonical_name": "Product Management", "category": "product", "aliases": ["manajemen produk", "prd", "product roadmap", "user stories"], "related_skills": []},
+    {"canonical_name": "UI/UX Design", "category": "design", "aliases": ["figma", "wireframing", "prototyping", "user research"], "related_skills": []},
+    {"canonical_name": "Agile/Scrum", "category": "methodology", "aliases": ["scrum", "agile", "kanban", "sprint planning"], "related_skills": []},
+    {"canonical_name": "Digital Marketing", "category": "marketing", "aliases": ["seo", "sem", "google ads", "meta ads", "pemasaran digital"], "related_skills": []},
+    {"canonical_name": "Copywriting", "category": "marketing", "aliases": ["content writing", "penulisan konten"], "related_skills": []},
+    {"canonical_name": "Accounting & Finance", "category": "finance", "aliases": ["akuntansi", "financial reporting", "laporan keuangan", "bookkeeping"], "related_skills": []},
     # Soft skills (Indonesia & English)
-    {"canonical_name": "Communication", "category": "soft_skill", "aliases": ["komunikasi", "public speaking", "presentasi", "stakeholder communication"]},
-    {"canonical_name": "Problem Solving", "category": "soft_skill", "aliases": ["pemecahan masalah", "analytical thinking", "berpikir analitis"]},
-    {"canonical_name": "Team Collaboration", "category": "soft_skill", "aliases": ["kerja tim", "teamwork", "kolaborasi lintas fungsi", "cross-functional"]},
-    {"canonical_name": "Leadership", "category": "soft_skill", "aliases": ["kepemimpinan", "mentoring", "team lead"]},
-    {"canonical_name": "Project Management", "category": "soft_skill", "aliases": ["manajemen proyek", "koordinasi proyek"]},
-    {"canonical_name": "English Proficiency", "category": "language", "aliases": ["bahasa inggris", "english", "toefl", "ielts"]},
-    {"canonical_name": "Indonesian Proficiency", "category": "language", "aliases": ["bahasa indonesia"]},
+    {"canonical_name": "Communication", "category": "soft_skill", "aliases": ["komunikasi", "public speaking", "presentasi", "stakeholder communication"], "related_skills": []},
+    {"canonical_name": "Problem Solving", "category": "soft_skill", "aliases": ["pemecahan masalah", "analytical thinking", "berpikir analitis"], "related_skills": []},
+    {"canonical_name": "Team Collaboration", "category": "soft_skill", "aliases": ["kerja tim", "teamwork", "kolaborasi lintas fungsi", "cross-functional"], "related_skills": []},
+    {"canonical_name": "Leadership", "category": "soft_skill", "aliases": ["kepemimpinan", "mentoring", "team lead"], "related_skills": []},
+    {"canonical_name": "Project Management", "category": "soft_skill", "aliases": ["manajemen proyek", "koordinasi proyek"], "related_skills": []},
+    {"canonical_name": "English Proficiency", "category": "language", "aliases": ["bahasa inggris", "english", "toefl", "ielts"], "related_skills": []},
+    {"canonical_name": "Indonesian Proficiency", "category": "language", "aliases": ["bahasa indonesia"], "related_skills": []},
 ]
 
 
@@ -72,13 +73,21 @@ def seed_skills(db: Session, taxonomy_version: str = "v1") -> int:
     inserted = 0
     for item in INITIAL_SKILLS:
         canonical = str(item["canonical_name"])
-        if canonical.lower() in existing:
+        aliases = list(item.get("aliases") or [])  # type: ignore[arg-type]
+        related = list(item.get("related_skills") or [])  # type: ignore[arg-type]
+        existing_row = existing.get(canonical.lower())
+        if existing_row is not None:
+            if list(existing_row.related_skills or []) != related:
+                existing_row.related_skills = related
+            if list(existing_row.aliases or []) != aliases:
+                existing_row.aliases = aliases
             continue
         db.add(
             Skill(
                 canonical_name=canonical,
                 category=str(item["category"]),
-                aliases=list(item["aliases"]),  # type: ignore[arg-type]
+                aliases=aliases,
+                related_skills=related,
                 taxonomy_version=taxonomy_version,
                 is_active=True,
             )

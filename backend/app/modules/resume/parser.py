@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.integrations.llm import get_llm_adapter
+from app.modules.matching.jd_parser import compile_skill_term_pattern
 from app.modules.matching.models import Skill
+from app.modules.matching.scorer import classify_skill_mentions_in_text
 from app.modules.resume.schemas import (
     ResumeEducationInput,
     ResumeEvidenceRef,
@@ -129,6 +131,25 @@ class _LineSegment:
     text: str
 
 
+_DATE_ONLY_SEGMENT_RE = re.compile(
+    r"^(?:(?:jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[a-z]*\s+)?"
+    r"(?:\d{4}|(?:jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[a-z]*\s+\d{4})"
+    r"(?:\s*[-–/]\s*(?:(?:jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[a-z]*\s+)?"
+    r"(?:\d{4}|present|sekarang|current))?$",
+    re.I,
+)
+
+
+def _group_segments_into_rows(segs: list[_LineSegment]) -> list[list[_LineSegment]]:
+    rows: list[list[_LineSegment]] = []
+    for seg in sorted(segs, key=lambda s: (s.y0, s.x0)):
+        if not rows or abs(seg.y0 - rows[-1][0].y0) > 4.5:
+            rows.append([seg])
+        else:
+            rows[-1].append(seg)
+    return rows
+
+
 def _extract_column_aware_page_text(page: fitz.Page) -> str:
     """Extract text in natural reading order, handling 2-column layouts cleanly."""
     words = page.get_text("words")
@@ -174,21 +195,56 @@ def _extract_column_aware_page_text(page: fitz.Page) -> str:
             )
         )
 
-    # Find best vertical gutter split_x in [0.30*W, 0.56*W] if 2-column layout exists
+    # Find best vertical gutter split_x in [0.35*W, 0.50*W] if 2-column layout exists
     best_split = page_w * 0.42
     best_score = -1
     for candidate_frac in (0.35, 0.38, 0.40, 0.42, 0.45, 0.48, 0.50):
         sx = page_w * candidate_frac
-        left_count = sum(1 for s in segments if s.x1 <= sx + 6)
-        right_count = sum(1 for s in segments if s.x0 >= sx - 6)
-        crossing_count = sum(1 for s in segments if s.x0 < sx - 10 and s.x1 > sx + 10)
-        if left_count >= 5 and right_count >= 5:
-            score = min(left_count, right_count) - crossing_count * 2
-            if score > best_score:
-                best_score = score
-                best_split = sx
+        left_sub = [
+            s for s in segments
+            if s.x1 <= sx + 6 and not _DATE_ONLY_SEGMENT_RE.match(s.text.strip())
+        ]
+        right_sub = [
+            s for s in segments
+            if s.x0 >= sx - 6 and not _DATE_ONLY_SEGMENT_RE.match(s.text.strip())
+        ]
+        if len(left_sub) < 3 or len(right_sub) < 3:
+            continue
 
-    is_two_column = best_score >= 4
+        # Evaluate overlapping y-band where left and right columns actually coexist
+        overlap_y_min = max(min(s.y0 for s in left_sub), min(s.y0 for s in right_sub)) - 8.0
+        overlap_y_max = min(max(s.y0 for s in left_sub), max(s.y0 for s in right_sub)) + 8.0
+        if overlap_y_max - overlap_y_min < 28.0:
+            continue
+
+        left_in_band = [s for s in left_sub if overlap_y_min <= s.y0 <= overlap_y_max]
+        right_in_band = [s for s in right_sub if overlap_y_min <= s.y0 <= overlap_y_max]
+        crossing_in_band = sum(
+            1
+            for s in segments
+            if overlap_y_min <= s.y0 <= overlap_y_max and s.x0 < sx - 10 and s.x1 > sx + 10
+        )
+        if len(left_in_band) < 3 or len(right_in_band) < 3:
+            continue
+
+        band_rows = _group_segments_into_rows(
+            [s for s in segments if overlap_y_min <= s.y0 <= overlap_y_max]
+        )
+        # Reject multi-column skill/chip grids (>= 3 horizontally aligned items per row)
+        grid_rows = sum(1 for row in band_rows if len(row) >= 3)
+        if band_rows and grid_rows >= len(band_rows) * 0.5:
+            continue
+
+        has_prose = any(len(s.text.split()) >= 3 for s in (left_in_band + right_in_band))
+        if not has_prose and (len(left_in_band) < 4 or len(right_in_band) < 4):
+            continue
+
+        score = min(len(left_in_band), len(right_in_band)) - crossing_in_band * 2
+        if score >= 3 and score > best_score:
+            best_score = score
+            best_split = sx
+
+    is_two_column = best_score >= 3
     if not is_two_column:
         # Single-column: re-merge segments on same y-row and output top-to-bottom
         merged_lines: list[str] = []
@@ -295,23 +351,29 @@ def _extract_skills_from_text(
             t_clean = term.strip()
             if not t_clean:
                 continue
-            pattern = re.compile(rf"(?<!\w){re.escape(t_clean.lower())}(?!\w)", re.I)
+            pattern = compile_skill_term_pattern(t_clean)
             match = pattern.search(lower_text)
             if match:
+                in_skills_sec = any(pattern.search(line) for _, line in sections.get("skills", []))
+                in_exp_sec = any(pattern.search(line) for _, line in sections.get("experience", []))
+                if not in_skills_sec:
+                    mentions = classify_skill_mentions_in_text(plain_text, [t_clean])
+                    if not mentions["positive"] and (mentions["negative"] or mentions["aspirational"]):
+                        continue
                 start = max(0, match.start() - 35)
                 end = min(len(plain_text), match.end() + 35)
                 snippet = plain_text[start:end].replace("\n", " ").strip()
                 section_name = (
                     "skills"
-                    if any(pattern.search(line) for _, line in sections.get("skills", []))
-                    else "document"
+                    if in_skills_sec
+                    else ("experience" if in_exp_sec else "document")
                 )
                 found[skill.canonical_name] = ResumeSkillInput(
                     name=skill.canonical_name,
                     canonical_name=skill.canonical_name,
                     evidence_text=snippet,
                     evidence_section=section_name,
-                    confidence=0.95 if section_name == "skills" else 0.85,
+                    confidence=0.95 if section_name in {"skills", "experience"} else 0.85,
                 )
                 break
 

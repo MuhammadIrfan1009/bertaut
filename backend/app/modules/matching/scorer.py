@@ -4,7 +4,11 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.modules.matching.jd_parser import ParsedJobDescription, ParsedSkillRequirement
+from app.modules.matching.jd_parser import (
+    ParsedJobDescription,
+    ParsedSkillRequirement,
+    compile_skill_term_pattern,
+)
 from app.modules.matching.schemas import KeywordMatchItem
 from app.modules.resume.schemas import StructuredResumeContent
 
@@ -74,12 +78,91 @@ class ScoringOutput:
     preferred_keywords: list[KeywordMatchItem] = field(default_factory=list)
 
 
+CLAUSE_SPLIT_RE = re.compile(
+    r"(?:\n+|\.(?=\s|$)|[;!?]+|\s/\s|"
+    r",\s+(?:namun|tetapi|tapi|sedangkan|walau(?:pun)?|meski(?:pun)?|"
+    r"however|but|though|although|while|yet)\b|"
+    r",\s+(?=(?:ingin|sedang|berencana|rencana|mau|akan|belum|tidak|tanpa|"
+    r"tertarik|want\s+to|no\s+experience|never|not\s+familiar|aspiring|"
+    r"transitioning|sudah|berpengalaman|menguasai)\b))",
+    re.I,
+)
+NEGATIVE_CONTEXT_RE = re.compile(
+    r"\b(?:belum\s+(?:memiliki|punya|pernah|menguasai|berpengalaman)|"
+    r"tidak\s+(?:punya|memiliki|pernah|menguasai|berpengalaman)|"
+    r"tanpa\s+pengalaman|bukan\s+keahlian|"
+    r"no\s+experience\s+(?:with|in)|without\s+experience(?:\s+(?:with|in))?|"
+    r"lack(?:s|ing)?\s+experience(?:\s+(?:with|in))?|never\s+used|"
+    r"not\s+familiar\s+with|no\s+knowledge\s+of|"
+    r"do\s+not\s+have\s+experience|don['’]t\s+have\s+experience)\b",
+    re.I,
+)
+ASPIRATIONAL_CONTEXT_RE = re.compile(
+    r"\b(?:ingin\s+belajar|sedang\s+belajar|berencana\s+belajar|rencana\s+belajar|"
+    r"mau\s+belajar|akan\s+belajar|"
+    r"tertarik(?:\s+(?:belajar|mempelajari|mendalami|menggunakan|pada|dengan))?(?!\s+(?:bergabung|melamar|bekerja))|"
+    r"transitioning\s+(?:to|into)|aspiring(?:\s+to\s+be)?|"
+    r"want\s+to\s+learn|wanting\s+to\s+learn|would\s+like\s+to\s+learn|"
+    r"looking\s+to\s+learn|planning\s+to\s+learn|currently\s+learning|"
+    r"interested\s+in\s+learning)\b",
+    re.I,
+)
+
+
+def classify_skill_mentions_in_text(
+    text: str, terms: list[str]
+) -> dict[str, str | None]:
+    """Classify skill mentions across clauses into positive, aspirational, or negative.
+
+    Returns dict mapping polarity ('positive', 'aspirational', 'negative') to the
+    first matching snippet, or None if not seen in that polarity.
+    """
+    seen: dict[str, str | None] = {
+        "positive": None,
+        "aspirational": None,
+        "negative": None,
+    }
+    if not text:
+        return seen
+
+    patterns = [compile_skill_term_pattern(t) for t in terms if t and t.strip()]
+    if not patterns:
+        return seen
+
+    for raw_clause in CLAUSE_SPLIT_RE.split(text):
+        clause = raw_clause.strip()
+        if not clause:
+            continue
+        for pat in patterns:
+            for m in pat.finditer(clause):
+                polarity = _polarity_of_match(clause, m.start(), m.end())
+                if seen[polarity] is None:
+                    seen[polarity] = clause[:160]
+    return seen
+
+
+def _polarity_of_match(clause: str, match_start: int, match_end: int) -> str:
+    for label, trigger_re in (
+        ("negative", NEGATIVE_CONTEXT_RE),
+        ("aspirational", ASPIRATIONAL_CONTEXT_RE),
+    ):
+        for tm in trigger_re.finditer(clause):
+            # Trigger appears before the skill within the same clause
+            if tm.end() <= match_start:
+                return label
+            # Short trailing qualifier right after the skill (e.g. 'Docker (ingin belajar)')
+            gap = clause[match_end : tm.start()]
+            if 0 <= tm.start() - match_end <= 18 and re.match(r"^[\s(\[:-]*$", gap):
+                return label
+    return "positive"
+
+
 def _tokenize(text: str) -> set[str]:
     tokens = re.findall(r"[a-zA-Z0-9+#./-]{3,}", text.lower())
     return {t for t in tokens if t not in STOPWORDS}
 
 
-def _evaluate_skill_requirement(
+def _evaluate_skill_requirement_v1(
     req: ParsedSkillRequirement,
     resume_skill_map: dict[str, dict[str, Any]],
     resume_categories: dict[str, list[str]],
@@ -172,12 +255,245 @@ def _evaluate_skill_requirement(
     )
 
 
+def _skill_search_terms(
+    canonical_name: str,
+    matched_term: str | None,
+    skill_aliases_map: dict[str, list[str]],
+) -> list[str]:
+    seen_lower: set[str] = set()
+    terms: list[str] = []
+    candidates = [canonical_name]
+    if matched_term:
+        candidates.append(matched_term)
+    candidates.extend(skill_aliases_map.get(canonical_name.lower(), []))
+    for item in candidates:
+        low = item.strip().lower()
+        if low and low not in seen_lower:
+            seen_lower.add(low)
+            terms.append(item.strip())
+    return terms
+
+
+def _has_positive_skill_evidence(
+    canonical_name: str,
+    resume_skill_map: dict[str, dict[str, Any]],
+    resume_content: StructuredResumeContent,
+    skill_aliases_map: dict[str, list[str]],
+) -> bool:
+    canon_key = canonical_name.lower()
+    terms = _skill_search_terms(canonical_name, None, skill_aliases_map)
+    if canon_key in resume_skill_map:
+        sk_info = resume_skill_map[canon_key]
+        section = sk_info.get("evidence_section")
+        if section != "document":
+            return True
+        mentions = classify_skill_mentions_in_text(sk_info.get("evidence_text") or "", terms)
+        if mentions["positive"] or (not mentions["negative"] and not mentions["aspirational"]):
+            return True
+
+    for exp in resume_content.experiences:
+        exp_blob = f"{exp.role_title}. {exp.description}. {'. '.join(exp.achievements)}"
+        if classify_skill_mentions_in_text(exp_blob, terms)["positive"]:
+            return True
+    return False
+
+
+def _evaluate_skill_requirement_v2(
+    req: ParsedSkillRequirement,
+    resume_content: StructuredResumeContent,
+    resume_skill_map: dict[str, dict[str, Any]],
+    related_skills_map: dict[str, list[str]],
+    skill_aliases_map: dict[str, list[str]],
+    free_text_blob: str,
+) -> tuple[ComputedFinding, KeywordMatchItem, float]:
+    canon_key = req.canonical_name.lower()
+    search_terms = _skill_search_terms(req.canonical_name, req.matched_term, skill_aliases_map)
+
+    # 1. Explicit evidence in CV skills section (or manual CV skills list)
+    if canon_key in resume_skill_map:
+        sk_info = resume_skill_map[canon_key]
+        section = sk_info.get("evidence_section") or "skills"
+        evidence_txt = sk_info.get("evidence_text") or f"Tercantum skill '{sk_info['name']}' di CV"
+        trust_skill_entry = section != "document"
+        if not trust_skill_entry:
+            doc_mentions = classify_skill_mentions_in_text(evidence_txt, search_terms)
+            trust_skill_entry = bool(
+                doc_mentions["positive"]
+                or (not doc_mentions["negative"] and not doc_mentions["aspirational"])
+            )
+        if trust_skill_entry:
+            return (
+                ComputedFinding(
+                    finding_type=f"{req.importance}_skill",
+                    label=req.canonical_name,
+                    status="matched",
+                    evidence_text=evidence_txt,
+                    source_reference={"section": section},
+                ),
+                KeywordMatchItem(
+                    keyword=req.matched_term,
+                    canonical_name=req.canonical_name,
+                    match_type="exact",
+                    evidence_location=section,
+                    suggested_placement=None,
+                ),
+                1.0,
+            )
+
+    # 2. Prioritize positive evidence in structured experiences before free-text fallback
+    exp_neg_snippet: str | None = None
+    exp_asp_snippet: str | None = None
+    for exp in resume_content.experiences:
+        exp_blob = f"{exp.role_title}. {exp.description}. {'. '.join(exp.achievements)}"
+        exp_mentions = classify_skill_mentions_in_text(exp_blob, search_terms)
+        if exp_mentions["positive"]:
+            return (
+                ComputedFinding(
+                    finding_type=f"{req.importance}_skill",
+                    label=req.canonical_name,
+                    status="matched",
+                    evidence_text=exp_mentions["positive"],
+                    source_reference={"section": "experience"},
+                ),
+                KeywordMatchItem(
+                    keyword=req.matched_term,
+                    canonical_name=req.canonical_name,
+                    match_type="exact",
+                    evidence_location="experience",
+                    suggested_placement=None,
+                ),
+                1.0,
+            )
+        if exp_mentions["negative"] and exp_neg_snippet is None:
+            exp_neg_snippet = exp_mentions["negative"]
+        if exp_mentions["aspirational"] and exp_asp_snippet is None:
+            exp_asp_snippet = exp_mentions["aspirational"]
+
+    # 3. Context-aware free-text fallback (headline, summary, full plain text)
+    free_mentions = classify_skill_mentions_in_text(free_text_blob, search_terms)
+    if free_mentions["positive"]:
+        return (
+            ComputedFinding(
+                finding_type=f"{req.importance}_skill",
+                label=req.canonical_name,
+                status="matched",
+                evidence_text=f"Disebutkan '{req.canonical_name}' dalam teks CV ({free_mentions['positive']})",
+                source_reference={"section": "document"},
+            ),
+            KeywordMatchItem(
+                keyword=req.matched_term,
+                canonical_name=req.canonical_name,
+                match_type="exact",
+                evidence_location="document",
+                suggested_placement=None,
+            ),
+            1.0,
+        )
+
+    neg_snippet = exp_neg_snippet or free_mentions["negative"]
+    if neg_snippet:
+        return (
+            ComputedFinding(
+                finding_type=f"{req.importance}_skill",
+                label=req.canonical_name,
+                status="not_found_in_resume",
+                evidence_text=(
+                    f"Disebutkan dalam konteks negasi ('{neg_snippet}'), "
+                    f"sehingga tidak dihitung sebagai kepemilikan '{req.canonical_name}'."
+                ),
+                source_reference={"section": "document", "context": "negative"},
+            ),
+            KeywordMatchItem(
+                keyword=req.matched_term,
+                canonical_name=req.canonical_name,
+                match_type="missing",
+                evidence_location=None,
+                suggested_placement="skills / experience (jika memang dimiliki)",
+            ),
+            0.0,
+        )
+
+    asp_snippet = exp_asp_snippet or free_mentions["aspirational"]
+    if asp_snippet:
+        return (
+            ComputedFinding(
+                finding_type=f"{req.importance}_skill",
+                label=req.canonical_name,
+                status="unclear",
+                evidence_text=(
+                    f"Disebutkan dalam konteks aspirasi atau sedang belajar ('{asp_snippet}'), "
+                    f"belum terbukti sebagai pengalaman '{req.canonical_name}'."
+                ),
+                source_reference={"section": "document", "context": "aspirational"},
+            ),
+            KeywordMatchItem(
+                keyword=req.matched_term,
+                canonical_name=req.canonical_name,
+                match_type="missing",
+                evidence_location=None,
+                suggested_placement="experience / projects (setelah terbukti dipakai)",
+            ),
+            0.0,
+        )
+
+    # 4. Explicit taxonomy-seeded related skills -> partial
+    related_candidates = related_skills_map.get(canon_key, [])
+    matched_related = [
+        rel
+        for rel in related_candidates
+        if _has_positive_skill_evidence(rel, resume_skill_map, resume_content, skill_aliases_map)
+    ]
+    if matched_related:
+        related_label = ", ".join(matched_related[:2])
+        return (
+            ComputedFinding(
+                finding_type=f"{req.importance}_skill",
+                label=req.canonical_name,
+                status="partial",
+                evidence_text=(
+                    f"Tidak ditemukan '{req.canonical_name}' secara eksplisit, "
+                    f"tetapi terdapat skill serumpun ({related_label}) di CV."
+                ),
+                source_reference={"section": "skills", "related_skills": matched_related[:2]},
+            ),
+            KeywordMatchItem(
+                keyword=req.matched_term,
+                canonical_name=req.canonical_name,
+                match_type="semantic",
+                evidence_location="skills",
+                suggested_placement="skills / experience",
+            ),
+            0.45,
+        )
+
+    return (
+        ComputedFinding(
+            finding_type=f"{req.importance}_skill",
+            label=req.canonical_name,
+            status="not_found_in_resume",
+            evidence_text=f"Belum ditemukan bukti '{req.canonical_name}' di CV.",
+            source_reference=None,
+        ),
+        KeywordMatchItem(
+            keyword=req.matched_term,
+            canonical_name=req.canonical_name,
+            match_type="missing",
+            evidence_location=None,
+            suggested_placement="skills / experience (jika memang dimiliki)",
+        ),
+        0.0,
+    )
+
+
 def score_resume_against_jd(
     *,
     resume_content: StructuredResumeContent,
     resume_plain_text: str,
     jd: ParsedJobDescription,
     skill_category_map: dict[str, str],
+    related_skills_map: dict[str, list[str]] | None = None,
+    skill_aliases_map: dict[str, list[str]] | None = None,
+    score_version: str = "v2",
 ) -> ScoringOutput:
     plain_len = len(re.sub(r"\s+", "", resume_plain_text))
     jd_len = len(re.sub(r"\s+", "", jd.cleaned_text))
@@ -242,6 +558,14 @@ def score_resume_against_jd(
             resume_categories.setdefault(cat, []).append(canon)
 
     resume_plain_lower = resume_plain_text.lower()
+    free_text_blob = "\n".join(
+        part
+        for part in (resume_content.headline, resume_content.summary, resume_plain_text)
+        if part and part.strip()
+    )
+    resolved_related = related_skills_map or {}
+    resolved_aliases = skill_aliases_map or {}
+
     findings: list[ComputedFinding] = []
     req_keywords: list[KeywordMatchItem] = []
     pref_keywords: list[KeywordMatchItem] = []
@@ -251,10 +575,22 @@ def score_resume_against_jd(
     total_weight = 0.0
     skill_evidence: list[dict[str, Any]] = []
 
-    for req in jd.required_skills:
-        finding, kw, pts = _evaluate_skill_requirement(
-            req, resume_skill_map, resume_categories, resume_plain_lower
+    def eval_skill(req: ParsedSkillRequirement) -> tuple[ComputedFinding, KeywordMatchItem, float]:
+        if score_version == "v1":
+            return _evaluate_skill_requirement_v1(
+                req, resume_skill_map, resume_categories, resume_plain_lower
+            )
+        return _evaluate_skill_requirement_v2(
+            req,
+            resume_content,
+            resume_skill_map,
+            resolved_related,
+            resolved_aliases,
+            free_text_blob,
         )
+
+    for req in jd.required_skills:
+        finding, kw, pts = eval_skill(req)
         findings.append(finding)
         req_keywords.append(kw)
         weighted_sum += pts * 2.0
@@ -262,9 +598,7 @@ def score_resume_against_jd(
         skill_evidence.append({"skill": req.canonical_name, "status": finding.status, "importance": "required"})
 
     for pref in jd.preferred_skills:
-        finding, kw, pts = _evaluate_skill_requirement(
-            pref, resume_skill_map, resume_categories, resume_plain_lower
-        )
+        finding, kw, pts = eval_skill(pref)
         findings.append(finding)
         pref_keywords.append(kw)
         weighted_sum += pts * 1.0

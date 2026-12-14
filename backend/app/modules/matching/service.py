@@ -311,9 +311,18 @@ def run_analysis_task(
                 db=db,
             )
 
+            active_skills = db.query(Skill).filter(Skill.is_active.is_(True)).all()
             skill_category_map = {
                 s.canonical_name.lower(): s.category
-                for s in db.query(Skill).filter(Skill.is_active.is_(True)).all()
+                for s in active_skills
+            }
+            related_skills_map = {
+                s.canonical_name.lower(): list(s.related_skills or [])
+                for s in active_skills
+            }
+            skill_aliases_map = {
+                s.canonical_name.lower(): list(s.aliases or [])
+                for s in active_skills
             }
 
             scoring = score_resume_against_jd(
@@ -321,6 +330,9 @@ def run_analysis_task(
                 resume_plain_text=version.plain_text or "",
                 jd=parsed_jd,
                 skill_category_map=skill_category_map,
+                related_skills_map=related_skills_map,
+                skill_aliases_map=skill_aliases_map,
+                score_version=analysis.score_version or settings.score_version,
             )
 
             analysis.score_numeric = scoring.score_numeric
@@ -478,7 +490,17 @@ def get_owned_analysis_or_raise(
 
 def analysis_to_response(analysis: Analysis) -> AnalysisResultResponse:
     grouped = AnalysisFindingsGrouped()
-    for f in analysis.findings:
+    finding_type_rank = {
+        "required_skill": 0,
+        "preferred_skill": 1,
+        "experience": 2,
+        "education": 3,
+    }
+    ordered_findings = sorted(
+        analysis.findings,
+        key=lambda f: (finding_type_rank.get(f.finding_type, 9), f.label.lower(), f.id),
+    )
+    for f in ordered_findings:
         item = AnalysisFindingResponse(
             id=f.id,
             finding_type=f.finding_type,

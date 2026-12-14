@@ -10,6 +10,7 @@ from app.core.config import Settings
 from app.core.security import hash_token
 from app.db.base import utc_now
 from app.modules.resume.models import GuestSession, ResumeVersion
+from app.modules.resume.parser import _extract_column_aware_page_text
 
 
 def _make_pdf_bytes(pages: list[str], encrypt_password: str | None = None) -> bytes:
@@ -305,3 +306,112 @@ def test_two_column_pdf_and_letter_spaced_headers(client: TestClient) -> None:
     skill_names = {s["name"] for s in sc["skills"]}
     assert {"Python", "TypeScript", "React", "PHP"}.issubset(skill_names)
     assert detail["active_version"]["plain_text"]
+
+
+def test_two_column_and_single_column_pdf_layout_matrix() -> None:
+    """Verify 2-column vs 1-column layout detection across 6 distinct synthetic layouts."""
+
+    def render_and_extract_lines(draw_fn) -> list[str]:
+        doc = fitz.open()
+        page = doc.new_page(width=595, height=842)
+        draw_fn(page)
+        pdf_bytes = doc.tobytes()
+        doc.close()
+        parsed_doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+        text = _extract_column_aware_page_text(parsed_doc[0])
+        parsed_doc.close()
+        return text.splitlines()
+
+    def draw_2col_short(p) -> None:
+        p.insert_text((30, 50), "SINTETIS DUA KOLOM")
+        p.insert_text((30, 80), "P R O F I L")
+        p.insert_text((30, 100), "Pengembang web dengan pengalaman PHP Laravel dan MySQL.")
+        p.insert_text((30, 180), "P E N D I D I K A N")
+        p.insert_text((30, 200), "Universitas Sriwijaya")
+        p.insert_text((30, 216), "S1 Sistem Informasi 2022 - 2026")
+        p.insert_text((30, 260), "S K I L L T E K N I S")
+        p.insert_text((30, 280), "PHP, Laravel, TypeScript")
+        p.insert_text((30, 296), "MySQL, React, Git")
+        p.insert_text((260, 180), "P E N G A L A M A N K E R JA")
+        p.insert_text((260, 200), "PT Karya Web - Magang Backend")
+        p.insert_text((260, 216), "Jan 2025 - Jun 2025")
+        p.insert_text((260, 232), "- Membangun aplikasi internal menggunakan PHP Laravel")
+
+    def draw_2col_sidebar(p) -> None:
+        p.insert_text((30, 50), "SITI RAHMA")
+        p.insert_text((30, 70), "Data Analyst")
+        p.insert_text((30, 120), "SKILLS")
+        for i, item in enumerate(["SQL", "Python", "Pandas", "Power BI", "Excel"]):
+            p.insert_text((30, 140 + i * 16), item)
+        p.insert_text((210, 120), "EXPERIENCE")
+        p.insert_text((210, 140), "Data Analyst - PT Retail Jaya")
+        p.insert_text((210, 156), "2022 - Present")
+        p.insert_text((210, 172), "- Built dashboards using Power BI and SQL")
+
+    def draw_2col_5050(p) -> None:
+        p.insert_text((30, 50), "ANDI PRATAMA")
+        p.insert_text((30, 90), "SUMMARY")
+        p.insert_text((30, 108), "Backend developer with Python FastAPI and PostgreSQL experience.")
+        p.insert_text((30, 150), "EXPERIENCE")
+        p.insert_text((30, 168), "PT Satu - Backend")
+        p.insert_text((30, 184), "2023 - Present")
+        p.insert_text((30, 200), "- FastAPI APIs")
+        p.insert_text((310, 150), "EDUCATION")
+        p.insert_text((310, 168), "Institut Teknologi Bandung")
+        p.insert_text((310, 184), "S1 Informatika 2018 - 2022")
+        p.insert_text((310, 216), "SKILLS")
+        p.insert_text((310, 232), "Python, FastAPI, Docker")
+
+    def draw_1col_right_dates(p) -> None:
+        p.insert_text((40, 50), "BUDI SANTOSO")
+        p.insert_text((40, 80), "EXPERIENCE")
+        p.insert_text((40, 100), "Backend Engineer - PT A")
+        p.insert_text((450, 100), "2023 - Present")
+        p.insert_text((40, 118), "- Built REST API using FastAPI and PostgreSQL")
+        p.insert_text((40, 146), "Junior Developer - PT B")
+        p.insert_text((450, 146), "2021 - 2023")
+        p.insert_text((40, 164), "- Maintained Python microservices and CI/CD pipelines")
+        p.insert_text((40, 194), "Universitas Indonesia - S1 Ilmu Komputer")
+        p.insert_text((450, 194), "2017 - 2021")
+
+    def draw_1col_skill_grid(p) -> None:
+        p.insert_text((40, 50), "RINA KUSUMA")
+        p.insert_text((40, 80), "EXPERIENCE")
+        p.insert_text((40, 100), "Frontend Developer - PT Kreasi Digital (2022 - Present)")
+        p.insert_text((40, 118), "- Built React and Next.js interfaces with TypeScript")
+        p.insert_text((40, 150), "SKILLS")
+        p.insert_text((40, 170), "React")
+        p.insert_text((240, 170), "TypeScript")
+        p.insert_text((400, 170), "Next.js")
+        p.insert_text((40, 188), "Tailwind CSS")
+        p.insert_text((240, 188), "Git")
+        p.insert_text((400, 188), "REST API")
+
+    def draw_1col_dense(p) -> None:
+        p.insert_text((40, 50), "DEWI LESTARI")
+        p.insert_text((40, 80), "SUMMARY")
+        p.insert_text((40, 100), "Product manager with 4 years leading Agile Scrum teams.")
+        p.insert_text((40, 130), "EXPERIENCE")
+        p.insert_text((40, 150), "Product Manager - PT FinTech (2022 - Present)")
+        p.insert_text((40, 168), "- Owned product roadmap, PRD, SQL analytics, and UI/UX experiments.")
+
+    # 3 synthetic two-column PDFs must emit left column completely before right column
+    l_short = render_and_extract_lines(draw_2col_short)
+    assert l_short.index("S K I L L T E K N I S") < l_short.index("P E N G A L A M A N K E R JA")
+    assert l_short.index("MySQL, React, Git") < l_short.index("PT Karya Web - Magang Backend")
+
+    l_sidebar = render_and_extract_lines(draw_2col_sidebar)
+    assert l_sidebar.index("Excel") < l_sidebar.index("EXPERIENCE")
+
+    l_5050 = render_and_extract_lines(draw_2col_5050)
+    assert l_5050.index("- FastAPI APIs") < l_5050.index("EDUCATION")
+
+    # 3 synthetic single-column PDFs must preserve row-by-row order (no false 2-col split)
+    l_dates = render_and_extract_lines(draw_1col_right_dates)
+    assert any("Backend Engineer - PT A" in ln and "2023 - Present" in ln for ln in l_dates)
+
+    l_grid = render_and_extract_lines(draw_1col_skill_grid)
+    assert any("React" in ln and "TypeScript" in ln and "Next.js" in ln for ln in l_grid)
+
+    l_dense = render_and_extract_lines(draw_1col_dense)
+    assert any("Product manager with 4 years" in ln for ln in l_dense)

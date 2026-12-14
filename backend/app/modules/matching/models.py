@@ -25,6 +25,7 @@ class Skill(Base):
     canonical_name: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
     category: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     aliases: Mapped[list[str]] = mapped_column(StringListType(), nullable=False, default=list)
+    related_skills: Mapped[list[str]] = mapped_column(StringListType(), nullable=False, default=list)
     taxonomy_version: Mapped[str] = mapped_column(String(32), nullable=False, default="v1")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 

@@ -53,6 +53,20 @@ def sanitize_jd_text(raw_text: str) -> str:
     return cleaned.strip()
 
 
+def compile_skill_term_pattern(term: str) -> re.Pattern[str]:
+    """Compile a case-insensitive boundary regex for a canonical skill or alias.
+
+    For short alphanumeric aliases (e.g. 'js', 'ts', 'py', 'pg', 'ml'), disallow
+    adjacent dots as well so dotted names like 'Next.js' or 'app.py' do not
+    falsely trigger unrelated languages.
+    """
+    clean = term.strip().lower()
+    escaped = re.escape(clean)
+    if len(clean) <= 3 and clean.isalnum():
+        return re.compile(rf"(?<![\w.]){escaped}(?![\w.])", re.I)
+    return re.compile(rf"(?<!\w){escaped}(?!\w)", re.I)
+
+
 def parse_job_description(
     *,
     title: str,
@@ -95,7 +109,12 @@ def parse_job_description(
     req_text = "\n".join(required_lines).lower()
     pref_text = "\n".join(preferred_lines).lower()
 
-    taxonomy = db.query(Skill).filter(Skill.is_active.is_(True)).all()
+    taxonomy = (
+        db.query(Skill)
+        .filter(Skill.is_active.is_(True))
+        .order_by(Skill.canonical_name.asc())
+        .all()
+    )
     req_skills: list[ParsedSkillRequirement] = []
     pref_skills: list[ParsedSkillRequirement] = []
     seen_canonical: set[str] = set()
@@ -109,7 +128,7 @@ def parse_job_description(
             t_clean = term.strip()
             if not t_clean:
                 continue
-            pat = re.compile(rf"(?<!\w){re.escape(t_clean.lower())}(?!\w)", re.I)
+            pat = compile_skill_term_pattern(t_clean)
             if not matched_in_req:
                 m = pat.search(req_text)
                 if m:
