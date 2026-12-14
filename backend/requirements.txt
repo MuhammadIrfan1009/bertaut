@@ -8,6 +8,7 @@ python-multipart>=0.0.12
 # Database & Migrations (PostgreSQL + SQLite dev fallback)
 sqlalchemy>=2.0.35
 alembic>=1.13.3
+psycopg[binary]>=3.2.0
 
 # PDF parsing & report generation
 pymupdf>=1.24.0

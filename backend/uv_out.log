@@ -1,0 +1,3 @@
+warning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+{"timestamp": "2026-12-14T12:41:50.334269+00:00", "level": "INFO", "logger": "app.main", "message": "HTTP request processed", "request_id": "3e91b9fd-d967-45d4-8ad1-15b8669f94a6", "method": "GET", "path": "/api/v1/health", "duration_ms": 79.05}
+INFO:     127.0.0.1:58055 - "GET /api/v1/health HTTP/1.1" 200 OK
